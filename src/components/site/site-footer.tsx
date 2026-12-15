@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const CAMPUS_CULTURE_URL =
-  "https://www.del.uzh.ch/de/campusnutzung-und-bewilligungen/raeume/lehr-und-veranstaltungsraeume/raeumlichkeiten/eventraeume.html";
+  "https://www.campuskultur.uzh.ch/de/campusnutzung-und-bewilligungen/raeume/lehr-und-veranstaltungsraeume/raeumlichkeiten/eventraeume.html";
 
 export function SiteFooter() {
   return (

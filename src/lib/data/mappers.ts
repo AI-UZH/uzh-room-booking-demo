@@ -20,6 +20,20 @@ function safeImage(url: string | null | undefined): string {
   return url && url.startsWith("/") ? url : PLACEHOLDER_IMAGE;
 }
 
+/**
+ * UZH moved the events department's site from del.uzh.ch to
+ * campuskultur.uzh.ch; the old host now redirects to a dead address
+ * (www.del.uzh.ch), which broke every 360° tour. Paths stayed the same, so
+ * old URLs are rewritten here (migration 20260916000021 fixes the data too).
+ */
+export function fixUzhRoomUrl(url: string): string {
+  return url
+    .replace(/^https?:\/\/(www\.)?del\.uzh\.ch\//i, (m) =>
+      /www\./i.test(m) ? "https://www.campuskultur.uzh.ch/" : "https://campuskultur.uzh.ch/",
+    )
+    .replace(/\/static\/rooms\/\/+/, "/static/rooms/");
+}
+
 /** The one place a Supabase `rooms` row becomes the app's `Room` shape. */
 export function dbRoomToRoom(row: RoomJoinRow): Room {
   return {
@@ -52,9 +66,9 @@ export function dbRoomToRoom(row: RoomJoinRow): Room {
       videoConferencing: row.has_video_conferencing,
       naturalLight: row.has_natural_light,
     },
-    sourceUrl: row.source_url ?? "",
+    sourceUrl: row.source_url ? fixUzhRoomUrl(row.source_url) : "",
     uniabilityUrl: row.uniability_url ?? undefined,
-    visual3dUrls: row.visual_3d_urls,
+    visual3dUrls: row.visual_3d_urls.map(fixUzhRoomUrl),
     roomType: row.room_types
       ? { slug: row.room_types.slug, name: row.room_types.name, description: row.room_types.description }
       : null,
