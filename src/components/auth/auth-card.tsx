@@ -1,7 +1,9 @@
-import Image from "next/image";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Callout } from "@/components/explainer";
+import { DemoAccountsMenu } from "@/components/demo-accounts-menu";
+import { Container } from "@/components/site/page-shell";
 
+/** Shared layout for the log-in and sign-up pages: the form, with the one-click demo option beside it. */
 export function AuthCard({
   title,
   subtitle,
@@ -14,24 +16,30 @@ export function AuthCard({
   footer: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-secondary/30 px-4 py-12">
-      <Link href="/" className="mb-8 flex items-center gap-3">
-        <Image
-          src="/images/uzh-logo.svg"
-          alt="Universität Zürich"
-          width={140}
-          height={48}
-          className="h-9 w-auto"
-        />
-        <div className="h-8 w-px bg-border" aria-hidden="true" />
-        <span className="text-sm font-semibold text-muted-foreground">Rooms</span>
-      </Link>
-      <div className="w-full max-w-sm rounded-xl border border-border bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-bold text-foreground">{title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-        <div className="mt-5">{children}</div>
-      </div>
-      <p className="mt-5 text-sm text-muted-foreground">{footer}</p>
+    <div className="bg-uzh-tint">
+      <Container className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-12 lg:py-14">
+        <section className="uzh-card p-6 sm:p-8 lg:col-span-7">
+          <h1 className="text-3xl">{title}</h1>
+          <p className="mt-2 text-lg text-uzh-body">{subtitle}</p>
+          <div className="mt-6">{children}</div>
+          <p className="mt-6 border-t border-uzh-light-grey-3 pt-5 text-base text-uzh-body">{footer}</p>
+        </section>
+
+        <aside className="flex flex-col gap-4 lg:col-span-5">
+          <div className="uzh-card p-6 sm:p-8">
+            <h2 className="text-2xl">The quickest way: a demo account</h2>
+            <p className="mt-2 text-base text-uzh-body">
+              Want to look around first? Choose a ready-made demo account. You are logged in with one
+              click — no email, no password to remember.
+            </p>
+            <DemoAccountsMenu currentRole="external" className="mt-4" />
+          </div>
+          <Callout tone="demo" title="Remember: this is a demo">
+            Accounts and bookings only exist in this demonstration. Use any email address you like —
+            nothing is connected to the real UZH systems.
+          </Callout>
+        </aside>
+      </Container>
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageSquare } from "lucide-react";
 import { DemoGuide } from "@/components/demo-guide";
 import { FeedbackDrawer } from "@/components/feedback-widget";
 
@@ -66,11 +65,9 @@ export function DemoOverlays({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       <button
         type="button"
         onClick={() => setFeedbackOpen(true)}
-        aria-label="Give feedback"
-        className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-center gap-2 rounded-l-xl bg-[var(--uzh-blue)] px-2.5 py-4 text-sm font-semibold text-white shadow-lg transition-all hover:pr-4 hover:bg-[var(--uzh-blue)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--uzh-blue)] focus-visible:ring-offset-2 [writing-mode:vertical-rl]"
+        className="fixed bottom-0 right-4 z-40 bg-uzh-blue px-5 py-3 text-base font-semibold text-white shadow-card transition-colors hover:bg-uzh-blue-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-uzh-blue sm:right-8"
       >
-        <MessageSquare className="size-4" />
-        <span>Feedback</span>
+        Feedback
       </button>
 
       <DemoGuide

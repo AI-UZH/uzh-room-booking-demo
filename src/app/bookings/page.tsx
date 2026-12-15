@@ -1,31 +1,36 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentProfile } from "@/lib/data/profile";
 import { getAllBookings } from "@/lib/data/bookings";
-import { canApprove } from "@/lib/roles";
-import { ApproverDashboard } from "@/components/approver-dashboard";
-import { Header } from "@/components/header";
+import { getEnquiries } from "@/lib/data/enquiries";
+import { getShellData } from "@/lib/data/shell";
+import { canApprove, roleLabels } from "@/lib/roles";
+import { ManagerDashboard } from "@/components/manager/manager-dashboard";
+import { Container, PageIntro, PageShell } from "@/components/site/page-shell";
 
 export default async function BookingsPage() {
   const supabase = await createClient();
-  const profile = await getCurrentProfile(supabase);
+  const shell = await getShellData(supabase);
+  const { profile } = shell;
   if (!profile) redirect("/login");
   if (!canApprove(profile.role)) redirect("/");
 
-  const bookings = await getAllBookings(supabase);
+  const [bookings, enquiries] = await Promise.all([getAllBookings(supabase), getEnquiries(supabase)]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header profile={profile} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-xl font-bold text-foreground">Bookings dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Approve, reject, or cancel booking requests across all rooms.
-        </p>
-        <div className="mt-6">
-          <ApproverDashboard initialBookings={bookings} viewerRole={profile.role} />
-        </div>
-      </main>
-    </div>
+    <PageShell {...shell}>
+      <PageIntro kicker={`For room managers · signed in as ${roleLabels[profile.role]}`} title="Requests and bookings">
+        Decide on booking requests, keep an eye on what&apos;s coming up, and answer questions from
+        guests. Start with <strong className="text-uzh-ink">Waiting for you</strong> — that&apos;s
+        everything that needs a decision.
+      </PageIntro>
+      <Container className="py-10">
+        <ManagerDashboard
+          initialBookings={bookings}
+          initialEnquiries={enquiries}
+          viewerRole={profile.role}
+          viewerName={profile.fullName || profile.email}
+        />
+      </Container>
+    </PageShell>
   );
 }

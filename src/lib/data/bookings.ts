@@ -99,3 +99,13 @@ export async function getBusySlots(
     endTime: r.end_time!.slice(0, 5),
   }));
 }
+
+/** Number of requests waiting for a decision — 0 for anyone RLS hides them from. */
+export async function countPendingBookings(supabase: SupabaseClient<Database>): Promise<number> {
+  const { count, error } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  if (error) return 0;
+  return count ?? 0;
+}

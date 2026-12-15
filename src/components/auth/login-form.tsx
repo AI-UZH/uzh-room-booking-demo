@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { signInWithPassword } from "@/actions/auth-actions";
+import { Callout } from "@/components/explainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { signInWithPassword } from "@/actions/auth-actions";
 
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -18,10 +19,16 @@ export function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const { error } = await signInWithPassword({ email, password });
+    const { error } = await signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) {
-      setError(error);
+      setError(
+        error.toLowerCase().includes("invalid login")
+          ? "The email address or password is not right. Please check both and try again."
+          : error.toLowerCase().includes("not confirmed")
+            ? "Please confirm your email address first — we sent you a link when you signed up."
+            : error,
+      );
       return;
     }
     router.push("/");
@@ -29,11 +36,11 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <div>
-        <Label htmlFor="email" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-          UZH email
-        </Label>
+        <label htmlFor="email" className="mb-1.5 block text-base font-semibold text-uzh-ink">
+          Email address
+        </label>
         <Input
           id="email"
           type="email"
@@ -41,29 +48,38 @@ export function LoginForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@uzh.ch"
+          placeholder="name@uzh.ch"
         />
       </div>
       <div>
-        <Label htmlFor="password" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+        <label htmlFor="password" className="mb-1.5 block text-base font-semibold text-uzh-ink">
           Password
-        </Label>
+        </label>
         <Input
           id="password"
-          type="password"
+          type={showPassword ? "text" : "password"}
           autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <label className="mt-2 flex items-center gap-2 text-base text-uzh-ink">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={(e) => setShowPassword(e.target.checked)}
+            className="size-5 accent-uzh-blue"
+          />
+          Show password
+        </label>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button
-        type="submit"
-        disabled={loading}
-        className="mt-1 w-full bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
-      >
-        {loading ? "Signing in…" : "Log in"}
+      {error && (
+        <Callout tone="important" title="We couldn't log you in">
+          {error}
+        </Callout>
+      )}
+      <Button type="submit" size="lg" disabled={loading || !email || !password}>
+        {loading ? "Logging in…" : "Log in"}
       </Button>
     </form>
   );

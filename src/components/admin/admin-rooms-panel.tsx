@@ -1,22 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Pencil, EyeOff, Eye, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { deleteRoomAction, setRoomActiveAction } from "@/actions/room-actions";
 import { RoomForm } from "@/components/admin/room-form";
-import { setRoomActiveAction, deleteRoomAction } from "@/actions/room-actions";
+import { FilterPillGroup } from "@/components/filter-pill-group";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { UiSearch } from "@/components/uzh-icons";
 import type { BuildingOption } from "@/lib/data/rooms";
 import type { Room, RoomType } from "@/lib/rooms";
 import type { UserRole } from "@/lib/supabase/types";
@@ -29,18 +21,29 @@ interface AdminRoomsPanelProps {
   viewerRole: UserRole;
 }
 
-export function AdminRoomsPanel({
-  initialRooms,
-  buildings,
-  roomTypes,
-  roomTypeIdBySlug,
-  viewerRole,
-}: AdminRoomsPanelProps) {
+export function AdminRoomsPanel({ initialRooms, buildings, roomTypes, roomTypeIdBySlug, viewerRole }: AdminRoomsPanelProps) {
   const router = useRouter();
   const [rooms, setRooms] = useState(initialRooms);
+  const [seen, setSeen] = useState(initialRooms);
+  if (seen !== initialRooms) {
+    setSeen(initialRooms);
+    setRooms(initialRooms);
+  }
   const [editing, setEditing] = useState<Room | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<Room | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [show, setShow] = useState<"all" | "active" | "inactive">("all");
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rooms.filter((r) => {
+      if (show === "active" && !r.isActive) return false;
+      if (show === "inactive" && r.isActive) return false;
+      return !q || [r.name, r.code, r.building, r.address].some((f) => f.toLowerCase().includes(q));
+    });
+  }, [rooms, query, show]);
 
   const handleSaved = () => {
     setEditing(null);
@@ -53,23 +56,25 @@ export function AdminRoomsPanel({
     const { error } = await setRoomActiveAction(room.id, !room.isActive);
     setBusyId(null);
     if (error) {
-      toast.error("Couldn't update that room", { description: error });
+      toast.error("Couldn't update this room", { description: error });
       return;
     }
-    setRooms((prev) =>
-      prev.map((r) => (r.id === room.id ? { ...r, isActive: !room.isActive } : r)),
-    );
-    toast.success(room.isActive ? "Room deactivated" : "Room reactivated");
+    setRooms((prev) => prev.map((r) => (r.id === room.id ? { ...r, isActive: !room.isActive } : r)));
+    toast.success(room.isActive ? "Room switched off — it can no longer be booked" : "Room switched on again");
     router.refresh();
   };
 
   const remove = async (room: Room) => {
-    if (!confirm(`Permanently delete "${room.name}"? This cannot be undone.`)) return;
     setBusyId(room.id);
     const { error } = await deleteRoomAction(room.id);
     setBusyId(null);
+    setDeleting(null);
     if (error) {
-      toast.error("Couldn't delete that room", { description: error });
+      toast.error("Couldn't delete this room", {
+        description: error.includes("foreign key")
+          ? "This room still has bookings. Switch it off instead — that keeps its history."
+          : error,
+      });
       return;
     }
     setRooms((prev) => prev.filter((r) => r.id !== room.id));
@@ -78,125 +83,143 @@ export function AdminRoomsPanel({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button
-          className="gap-1.5 bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
-          onClick={() => setCreating(true)}
-        >
-          <Plus className="size-4" />
-          Add room
-        </Button>
-      </div>
+    <div className="flex flex-col gap-6">
+      <section className="uzh-card grid grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-5">
+          <label htmlFor="room-admin-search" className="mb-2 block text-base font-semibold text-uzh-ink">
+            Search rooms
+          </label>
+          <div className="relative">
+            <UiSearch className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-uzh-blue" />
+            <input
+              id="room-admin-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name, code or building"
+              className="h-12 w-full border border-input bg-white pl-11 pr-3 text-base text-uzh-ink outline-none focus-visible:border-uzh-blue focus-visible:outline-2 focus-visible:outline-uzh-blue"
+            />
+          </div>
+        </div>
+        <div className="lg:col-span-5">
+          <FilterPillGroup
+            label="Show"
+            value={show}
+            onChange={(v) => setShow(v as typeof show)}
+            options={[
+              { value: "all", label: `All (${rooms.length})` },
+              { value: "active", label: "Bookable" },
+              { value: "inactive", label: "Switched off" },
+            ]}
+          />
+        </div>
+        <div className="lg:col-span-2 lg:text-right">
+          <Button onClick={() => setCreating(true)}>Add a room</Button>
+        </div>
+      </section>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Room</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Capacity</TableHead>
-              <TableHead>Approval</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rooms.map((room) => (
-              <TableRow key={room.id} className={!room.isActive ? "opacity-60" : undefined}>
-                <TableCell className="font-medium text-foreground">{room.name}</TableCell>
-                <TableCell className="text-muted-foreground">{room.building}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {room.roomType?.name ?? "—"}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{room.capacity}+</TableCell>
-                <TableCell>
-                  {room.requiresApproval ? (
-                    <Badge variant="outline">Required</Badge>
-                  ) : (
-                    <Badge variant="secondary">Auto-confirm</Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    className={
-                      room.isActive
-                        ? "bg-[var(--uzh-green)]/15 text-[color:oklch(0.4_0.14_128)]"
-                        : "bg-muted text-muted-foreground"
-                    }
-                  >
-                    {room.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label="Edit room"
-                      onClick={() => setEditing(room)}
-                    >
-                      <Pencil className="size-4" />
+      <p className="text-lg text-uzh-ink" aria-live="polite">
+        <strong>{shown.length}</strong> rooms
+      </p>
+
+      <div className="overflow-x-auto border border-uzh-light-grey-3">
+        <table className="w-full border-collapse text-base">
+          <caption className="sr-only">Rooms</caption>
+          <thead>
+            <tr className="border-b border-uzh-light-grey-3 bg-uzh-tint text-left">
+              <th scope="col" className="px-4 py-3 font-semibold text-uzh-ink">Room</th>
+              <th scope="col" className="px-4 py-3 font-semibold text-uzh-ink">Type</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold text-uzh-ink">Seats</th>
+              <th scope="col" className="px-4 py-3 font-semibold text-uzh-ink">Booking</th>
+              <th scope="col" className="px-4 py-3 font-semibold text-uzh-ink">Status</th>
+              <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((room) => (
+              <tr key={room.id} className="border-b border-uzh-light-grey-3 last:border-0">
+                <td className="px-4 py-3">
+                  <span className="block font-semibold text-uzh-ink">{room.name}</span>
+                  <span className="block text-sm text-uzh-body">{room.address} · {room.building}</span>
+                </td>
+                <td className="px-4 py-3 text-uzh-ink">{room.roomType?.name ?? "–"}</td>
+                <td className="px-4 py-3 text-right text-uzh-ink">{room.capacity}</td>
+                <td className="px-4 py-3">
+                  <span className={room.requiresApproval ? "uzh-tag bg-uzh-gold-1 text-uzh-ink" : "uzh-tag bg-uzh-tint text-uzh-blue"}>
+                    {room.requiresApproval ? "Needs approval" : "Confirmed at once"}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={room.isActive ? "uzh-tag bg-uzh-apple-1 text-uzh-apple-5" : "uzh-tag bg-uzh-light-grey-2 text-uzh-body"}>
+                    {room.isActive ? "Bookable" : "Switched off"}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button size="xs" variant="outline" onClick={() => setEditing(room)}>
+                      Edit
                     </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={room.isActive ? "Deactivate room" : "Reactivate room"}
-                      disabled={busyId === room.id}
-                      onClick={() => void toggleActive(room)}
-                    >
-                      {room.isActive ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    <Button size="xs" variant="ghost" disabled={busyId === room.id} onClick={() => void toggleActive(room)}>
+                      {room.isActive ? "Switch off" : "Switch on"}
                     </Button>
                     {viewerRole === "super_admin" && (
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label="Delete room permanently"
-                        disabled={busyId === room.id}
-                        onClick={() => void remove(room)}
-                      >
-                        <Trash2 className="size-4 text-destructive" />
+                      <Button size="xs" variant="destructive" disabled={busyId === room.id} onClick={() => setDeleting(room)}>
+                        Delete
                       </Button>
                     )}
                   </div>
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
 
-      <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Edit room</DialogTitle>
-          </DialogHeader>
-          {editing && (
-            <RoomForm
-              buildings={buildings}
-              roomTypes={roomTypes}
-              roomTypeIdBySlug={roomTypeIdBySlug}
-              existing={editing}
-              onSaved={handleSaved}
-              onCancel={() => setEditing(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add a room</DialogTitle>
+      <Dialog open={!!editing || creating} onOpenChange={(open) => !open && (setEditing(null), setCreating(false))}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader className="pr-24">
+            <DialogTitle>{editing ? `Edit ${editing.name}` : "Add a room"}</DialogTitle>
+            <DialogDescription>
+              Changes are visible to everyone straight away. Rooms that need approval send each
+              booking to a room manager first.
+            </DialogDescription>
           </DialogHeader>
           <RoomForm
+            key={editing?.id ?? "new"}
             buildings={buildings}
             roomTypes={roomTypes}
             roomTypeIdBySlug={roomTypeIdBySlug}
+            existing={editing ?? undefined}
             onSaved={handleSaved}
-            onCancel={() => setCreating(false)}
+            onCancel={() => {
+              setEditing(null);
+              setCreating(false);
+            }}
           />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-lg">
+          {deleting && (
+            <>
+              <DialogHeader className="pr-24">
+                <DialogTitle>Delete {deleting.name} for good?</DialogTitle>
+                <DialogDescription>
+                  This cannot be undone. If the room might come back, choose “Switch off” instead — it
+                  hides the room but keeps its bookings.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setDeleting(null)}>
+                  Keep the room
+                </Button>
+                <Button variant="destructive-solid" disabled={busyId === deleting.id} onClick={() => void remove(deleting)}>
+                  Delete for good
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

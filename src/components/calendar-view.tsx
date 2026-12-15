@@ -1,23 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { format, addDays } from "date-fns";
-import { CalendarIcon, ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { addDays, format, isBefore, startOfDay } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-import { TIME_SLOTS, dateKey, isSlotBusy, getRoomAvailability } from "@/lib/schedule";
+import { CheckboxField } from "@/components/ui/checkbox-field";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CapacityRangeFilter, matchesCapacityRange, type CapacityRange } from "@/components/capacity-range-filter";
 import { FilterPillGroup } from "@/components/filter-pill-group";
-import type { Room, RoomType } from "@/lib/rooms";
-import {
-  CapacityRangeFilter,
-  matchesCapacityRange,
-  type CapacityRange,
-} from "@/components/capacity-range-filter";
 import { RoomSortSelect, type RoomSort } from "@/components/room-sort";
+import { Callout } from "@/components/explainer";
+import { UiChevronDown, UiChevronRight } from "@/components/uzh-icons";
+import { cn } from "@/lib/utils";
+import { TIME_SLOTS, dateKey, getRoomAvailability, slotState } from "@/lib/schedule";
+import type { Room, RoomType } from "@/lib/rooms";
 import type { BusySlot } from "@/lib/data/booking-types";
 
 interface CalendarViewProps {
@@ -28,13 +24,13 @@ interface CalendarViewProps {
   roomTypes: RoomType[];
   roomTypeSlug: string;
   onRoomTypeChange: (value: string) => void;
-  capacities: number[];
   capacityRange: CapacityRange;
   onCapacityRangeChange: (value: CapacityRange) => void;
   sort: RoomSort;
   onSortChange: (value: RoomSort) => void;
 }
 
+/** One day, every room, every hour: a timetable for finding a free slot quickly. */
 export function CalendarView({
   rooms,
   busySlots,
@@ -43,127 +39,132 @@ export function CalendarView({
   roomTypes,
   roomTypeSlug,
   onRoomTypeChange,
-  capacities,
   capacityRange,
   onCapacityRangeChange,
   sort,
   onSortChange,
 }: CalendarViewProps) {
-  const [date, setDate] = useState<Date>(new Date());
+  const today = startOfDay(new Date());
+  const [date, setDate] = useState<Date>(today);
   const [showAll, setShowAll] = useState(false);
   const key = dateKey(date);
+  const isToday = key === dateKey(today);
 
-  const filteredRooms = useMemo(() => {
-    return rooms.filter((room) => {
-      if (roomTypeSlug !== "all" && room.roomType?.slug !== roomTypeSlug) return false;
-      if (!matchesCapacityRange(room.capacity, capacityRange)) return false;
-      return true;
-    });
-  }, [rooms, roomTypeSlug, capacityRange]);
+  const filteredRooms = useMemo(
+    () =>
+      rooms.filter((room) => {
+        if (roomTypeSlug !== "all" && room.roomType?.slug !== roomTypeSlug) return false;
+        return matchesCapacityRange(room.capacity, capacityRange);
+      }),
+    [rooms, roomTypeSlug, capacityRange],
+  );
 
-  const visibleRooms = useMemo(() => {
-    if (showAll) return filteredRooms;
-    return filteredRooms.filter(
-      (room) => getRoomAvailability(busySlots, room.id, key).hasAvailability,
-    );
-  }, [filteredRooms, showAll, key, busySlots]);
+  const visibleRooms = useMemo(
+    () =>
+      showAll
+        ? filteredRooms
+        : filteredRooms.filter((room) => getRoomAvailability(busySlots, room.id, key).hasAvailability),
+    [filteredRooms, showAll, key, busySlots],
+  );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label="Previous day"
-            onClick={() => setDate((d) => addDays(d, -1))}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="gap-2 font-normal">
-                <CalendarIcon className="size-4 text-muted-foreground" />
-                {format(date, "EEEE, d MMMM yyyy")}
+    <div className="flex flex-col gap-6">
+      <Callout title="How to read this timetable">
+        Each row is a room, each column an hour of the day. Choose a box marked{" "}
+        <strong>Free</strong> to start booking that room at that time. Boxes marked{" "}
+        <strong>Taken</strong> are already booked. Choose a room&apos;s name to see photos and
+        details first.
+      </Callout>
+
+      <section className="uzh-card grid grid-cols-1 gap-6 p-5 sm:p-6 md:grid-cols-12">
+        <div className="md:col-span-12">
+          <p className="mb-2 text-base font-semibold text-uzh-ink">Day</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!isBefore(today, date)}
+              onClick={() => setDate((d) => addDays(d, -1))}
+            >
+              <UiChevronRight className="size-4 rotate-180" />
+              Previous day
+            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="flex min-h-10 items-center gap-3 border border-input bg-white px-4 text-base font-semibold text-uzh-ink focus-visible:outline-2 focus-visible:outline-uzh-blue"
+                >
+                  {isToday ? "Today, " : ""}
+                  {format(date, "EEEE, d MMMM yyyy")}
+                  <UiChevronDown className="size-4 text-uzh-blue" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => d && setDate(d)}
+                  disabled={{ before: today }}
+                  autoFocus
+                />
+              </PopoverContent>
+            </Popover>
+            <Button variant="outline" size="sm" onClick={() => setDate((d) => addDays(d, 1))}>
+              Next day
+              <UiChevronRight className="size-4" />
+            </Button>
+            {!isToday && (
+              <Button variant="link" className="min-h-0 text-base" onClick={() => setDate(today)}>
+                Back to today
               </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={date}
-                onSelect={(d) => d && setDate(d)}
-                autoFocus
-              />
-            </PopoverContent>
-          </Popover>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label="Next day"
-            onClick={() => setDate((d) => addDays(d, 1))}
+            )}
+          </div>
+        </div>
+        <div className="md:col-span-12">
+          <FilterPillGroup
+            label="Type of room"
+            value={roomTypeSlug}
+            onChange={onRoomTypeChange}
+            options={[
+              { value: "all", label: "All types" },
+              ...roomTypes.map((rt) => ({ value: rt.slug, label: rt.name })),
+            ]}
+          />
+        </div>
+        <div className="md:col-span-6">
+          <CapacityRangeFilter value={capacityRange} onChange={onCapacityRangeChange} idPrefix="cal-people" />
+        </div>
+        <div className="flex flex-col gap-4 md:col-span-6">
+          <CheckboxField
+            id="show-all-rooms"
+            checked={showAll}
+            onChange={setShowAll}
+            hint="Normally we hide rooms that have no free hour left on this day."
           >
-            <ChevronRight className="size-4" />
-          </Button>
+            Also show fully booked rooms
+          </CheckboxField>
+          <RoomSortSelect value={sort} onChange={onSortChange} id="cal-sort" />
         </div>
+      </section>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Switch id="show-all-rooms" checked={showAll} onCheckedChange={setShowAll} />
-            <Label htmlFor="show-all-rooms" className="text-sm font-medium text-foreground">
-              Show all rooms
-            </Label>
-          </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-[var(--uzh-green)]" />
-              Available
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-sm bg-muted-foreground/30" />
-              Booked
-            </span>
-          </div>
-        </div>
-      </div>
+      <p className="text-lg text-uzh-ink" aria-live="polite">
+        <strong>{visibleRooms.length}</strong> of {filteredRooms.length} rooms shown for{" "}
+        {format(date, "EEEE, d MMMM")}
+      </p>
 
-      <div className="flex flex-col gap-3 border-b border-border pb-4">
-        <FilterPillGroup
-          label="Room type"
-          value={roomTypeSlug}
-          onChange={onRoomTypeChange}
-          options={[
-            { value: "all", label: "All types" },
-            ...roomTypes.map((rt) => ({ value: rt.slug, label: rt.name })),
-          ]}
-        />
-        <CapacityRangeFilter
-          capacities={capacities}
-          value={capacityRange}
-          onChange={onCapacityRangeChange}
-        />
-        <RoomSortSelect value={sort} onChange={onSortChange} />
-      </div>
-
-      {!showAll && (
-        <p className="text-xs text-muted-foreground">
-          Showing rooms with at least one free slot on {format(date, "d MMM")} — {visibleRooms.length}{" "}
-          of {filteredRooms.length} rooms. Turn on &ldquo;Show all rooms&rdquo; to see fully booked
-          ones too.
-        </p>
-      )}
-
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full border-collapse text-sm">
+      <div className="overflow-x-auto border border-uzh-light-grey-3">
+        <table className="w-full border-collapse text-base">
+          <caption className="sr-only">
+            Free and taken hours per room on {format(date, "EEEE, d MMMM yyyy")}
+          </caption>
           <thead>
-            <tr className="border-b border-border bg-secondary/40">
-              <th className="sticky left-0 z-10 min-w-44 bg-secondary/40 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <tr className="border-b border-uzh-light-grey-3 bg-uzh-tint">
+              <th scope="col" className="sticky left-0 z-10 min-w-56 bg-uzh-tint px-4 py-3 text-left font-semibold text-uzh-ink">
                 Room
               </th>
               {TIME_SLOTS.map((time) => (
-                <th
-                  key={time}
-                  className="min-w-16 px-1.5 py-2 text-center text-xs font-medium text-muted-foreground"
-                >
+                <th key={time} scope="col" className="min-w-20 px-1 py-3 text-center font-semibold text-uzh-ink">
                   {time}
                 </th>
               ))}
@@ -172,62 +173,62 @@ export function CalendarView({
           <tbody>
             {visibleRooms.length === 0 ? (
               <tr>
-                <td colSpan={TIME_SLOTS.length + 1} className="py-10 text-center text-sm text-muted-foreground">
-                  No rooms with a free slot on this date. Turn on &ldquo;Show all rooms&rdquo; to see them anyway.
+                <td colSpan={TIME_SLOTS.length + 1} className="px-4 py-12 text-center text-uzh-body">
+                  No room has a free hour left on this day. Try another day, or tick “Also show
+                  fully booked rooms”.
                 </td>
               </tr>
             ) : (
-            visibleRooms.map((room) => (
-              <tr key={room.id} className="border-b border-border last:border-0">
-                <td className="sticky left-0 z-10 min-w-44 bg-white px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectRoom(room, date)}
-                    title={`View ${room.name} details`}
-                    className="text-left"
-                  >
-                    <p className="text-sm font-medium leading-snug text-foreground hover:text-[var(--uzh-blue)] hover:underline">
-                      {room.name}
-                    </p>
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Users className="size-3" />
-                      {room.capacity}+ · {room.building}
-                    </p>
-                  </button>
-                </td>
-                {TIME_SLOTS.map((time) => {
-                  const booked = isSlotBusy(busySlots, room.id, key, time);
-                  return (
-                    <td key={time} className="p-1 text-center">
-                      <button
-                        type="button"
-                        disabled={booked}
-                        onClick={() => onSelectSlot(room, date, time)}
-                        title={
-                          booked
-                            ? `${room.name} is booked at ${time}`
-                            : `Book ${room.name} at ${time}`
-                        }
-                        className={cn(
-                          "size-8 rounded-md transition-colors",
-                          booked
-                            ? "cursor-not-allowed bg-muted-foreground/15"
-                            : "bg-[var(--uzh-green)]/25 hover:bg-[var(--uzh-green)]/50",
+              visibleRooms.map((room) => (
+                <tr key={room.id} className="border-b border-uzh-light-grey-3 last:border-0">
+                  <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-2 text-left font-normal">
+                    <button
+                      type="button"
+                      onClick={() => onSelectRoom(room, date)}
+                      className="text-left"
+                    >
+                      <span className="block font-semibold leading-snug text-uzh-link underline-offset-2 hover:underline">
+                        {room.name}
+                      </span>
+                      <span className="block text-sm text-uzh-body">
+                        up to {room.capacity} people · {room.building}
+                      </span>
+                    </button>
+                  </th>
+                  {TIME_SLOTS.map((time) => {
+                    const state = slotState(busySlots, room.id, key, time);
+                    return (
+                      <td key={time} className="p-1 text-center">
+                        {state === "free" ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectSlot(room, date, time)}
+                            aria-label={`Book ${room.name} at ${time}`}
+                            className="h-11 w-full min-w-16 border-2 border-uzh-apple-4 bg-uzh-apple-1 text-sm font-semibold text-uzh-apple-5 transition-colors hover:bg-uzh-apple-5 hover:text-white"
+                          >
+                            Free
+                          </button>
+                        ) : (
+                          <span
+                            className={cn(
+                              "flex h-11 w-full min-w-16 items-center justify-center text-sm",
+                              state === "taken"
+                                ? "bg-uzh-light-grey-2 font-semibold text-uzh-body"
+                                : "text-uzh-grey-3",
+                            )}
+                          >
+                            {state === "taken" ? "Taken" : <span aria-label="Already passed">–</span>}
+                          </span>
                         )}
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
             )}
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Click a room&apos;s name for its full overview, or an available (green) slot to start
-        booking it for that time.
-      </p>
     </div>
   );
 }

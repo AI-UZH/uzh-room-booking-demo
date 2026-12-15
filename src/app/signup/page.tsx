@@ -1,29 +1,32 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/data/profile";
 import { AuthCard } from "@/components/auth/auth-card";
 import { SignupForm } from "@/components/auth/signup-form";
-import { DemoAccountsMenu } from "@/components/demo-accounts-menu";
+import { PageShell } from "@/components/site/page-shell";
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  // Already logged in? Nothing to do here.
+  if (await getCurrentProfile(await createClient())) redirect("/");
+
   return (
-    <AuthCard
-      title="Create your account"
-      subtitle="For UZH staff and students who want to book rooms."
-      footer={
-        <>
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-[var(--uzh-blue)] hover:underline">
-            Log in
-          </Link>
-        </>
-      }
-    >
-      <div className="mb-5 flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 p-3 text-center">
-        <p className="text-xs text-muted-foreground">
-          Just here to explore? Skip the email step entirely with an instant demo account.
-        </p>
-        <DemoAccountsMenu currentRole="external" />
-      </div>
-      <SignupForm />
-    </AuthCard>
+    <PageShell profile={null}>
+      <AuthCard
+        title="Create your account"
+        subtitle="With an account you can book rooms and keep track of your bookings."
+        footer={
+          <>
+            Already have an account?{" "}
+            <Link href="/login" className="uzh-link">
+              Log in here
+            </Link>
+            .
+          </>
+        }
+      >
+        <SignupForm />
+      </AuthCard>
+    </PageShell>
   );
 }

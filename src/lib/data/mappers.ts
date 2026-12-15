@@ -10,6 +10,16 @@ export type RoomJoinRow = RoomRow & {
   room_types: RoomTypeRow | null;
 };
 
+/**
+ * Only local images are allowed (next/image refuses unknown hosts, which
+ * would crash the whole room list), so anything else — including an empty
+ * image field on a newly created room — falls back to a placeholder.
+ */
+const PLACEHOLDER_IMAGE = "/images/room-placeholder.svg";
+function safeImage(url: string | null | undefined): string {
+  return url && url.startsWith("/") ? url : PLACEHOLDER_IMAGE;
+}
+
 /** The one place a Supabase `rooms` row becomes the app's `Room` shape. */
 export function dbRoomToRoom(row: RoomJoinRow): Room {
   return {
@@ -23,8 +33,8 @@ export function dbRoomToRoom(row: RoomJoinRow): Room {
     capacity: row.capacity,
     description: row.description,
     features: row.features,
-    image: row.image_url,
-    imageAlt: row.image_alt,
+    image: safeImage(row.image_url),
+    imageAlt: row.image_alt || row.name,
     imageCredit: row.image_credit ?? undefined,
     accessibility: {
       wheelchairAccessible: row.wheelchair_accessible,

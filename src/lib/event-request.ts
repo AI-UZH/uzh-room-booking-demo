@@ -112,6 +112,31 @@ export function isEventRequestStarted(details: EventRequestDetails): boolean {
   );
 }
 
+const REQUIRED_FIELDS: { key: keyof EventRequestDetails; label: string }[] = [
+  { key: "eventType", label: "event type" },
+  { key: "organizerInstitute", label: "organizer institute" },
+  { key: "organizerStreet", label: "organizer street" },
+  { key: "organizerZip", label: "organizer ZIP code" },
+  { key: "organizerCity", label: "organizer city" },
+  { key: "contactFirstName", label: "contact first name" },
+  { key: "contactName", label: "contact last name" },
+  { key: "contactEmail", label: "contact email" },
+  { key: "contactPhone", label: "contact phone" },
+];
+
+/**
+ * What's still missing from a started event request, in plain words —
+ * empty when complete. The form marks these with a * but used to send
+ * half-filled requests anyway.
+ */
+export function missingEventRequestFields(details: EventRequestDetails): string[] {
+  const missing = REQUIRED_FIELDS.filter(({ key }) => String(details[key] ?? "").trim() === "").map(
+    ({ label }) => label,
+  );
+  if (!details.agreedToTerms) missing.push("agreement to the Code of Conduct");
+  return missing;
+}
+
 /** "Ruben Kranendonk" -> { firstName: "Ruben", lastName: "Kranendonk" } */
 export function splitFullName(fullName: string | null): { firstName: string; lastName: string } {
   const parts = (fullName ?? "").trim().split(/\s+/).filter(Boolean);

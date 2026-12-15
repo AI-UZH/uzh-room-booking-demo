@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -21,7 +20,7 @@ import {
 } from "@/lib/event-request";
 
 const textareaClassName =
-  "w-full resize-none rounded-md border border-input bg-white px-3 py-2 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-[var(--uzh-blue)] focus-visible:ring-2 focus-visible:ring-[var(--uzh-blue)]/20";
+  "w-full resize-y border border-input bg-white px-3.5 py-2.5 text-base text-uzh-ink outline-none placeholder:text-uzh-grey-3 focus-visible:border-uzh-blue focus-visible:outline-2 focus-visible:outline-uzh-blue";
 
 interface EventRequestFieldsProps {
   value: EventRequestDetails;
@@ -33,11 +32,12 @@ export function EventRequestFields({ value, onChange }: EventRequestFieldsProps)
     onChange({ ...value, [key]: v });
 
   return (
-    <div className="flex flex-col gap-4 text-sm">
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        For events that need Campus Culture&apos;s sign-off — mirrors their{" "}
-        <span className="font-medium text-foreground">Room request form</span>. Leave this
-        collapsed for an ordinary internal meeting.
+    <div className="flex flex-col gap-5 text-base">
+      <p className="leading-relaxed text-uzh-body">
+        Only needed for official events that Campus Culture has to approve — it copies their
+        paper <strong className="text-uzh-ink">room request form</strong>. Fields marked with{" "}
+        <span className="font-semibold text-uzh-orange-4">*</span> are required once you start
+        filling this in. For an ordinary meeting, simply leave this section closed.
       </p>
 
       <FieldGroup title="Event">
@@ -122,8 +122,8 @@ export function EventRequestFields({ value, onChange }: EventRequestFieldsProps)
         </div>
 
         <details className="group/billing">
-          <summary className="cursor-pointer list-none text-xs font-medium text-[var(--uzh-blue)]">
-            + Different billing address
+          <summary className="cursor-pointer list-none font-semibold text-uzh-link underline-offset-2 hover:underline">
+            + The invoice goes to a different address
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -253,21 +253,21 @@ export function EventRequestFields({ value, onChange }: EventRequestFieldsProps)
         />
       </FieldGroup>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border bg-white px-3 py-3">
-        <label className="flex items-start gap-2 text-xs leading-relaxed text-foreground">
+      <div className="flex flex-col gap-3 bg-uzh-tint p-4">
+        <label className="flex items-start gap-3 leading-relaxed text-uzh-ink">
           <input
             type="checkbox"
             checked={value.agreedToTerms}
             onChange={(e) => set("agreedToTerms", e.target.checked)}
-            className="mt-0.5 size-3.5 shrink-0 accent-[var(--uzh-blue)]"
+            className="mt-0.5 size-6 shrink-0 accent-uzh-blue"
           />
           <span>
-            I have read and agree to the{" "}
+            <span className="font-semibold text-uzh-orange-4">* </span>I have read and agree to the{" "}
             <a
               href={EVENT_REQUEST_LINKS.codeOfConduct}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-2 hover:text-foreground"
+              className="uzh-link"
             >
               Code of Conduct
             </a>{" "}
@@ -276,19 +276,19 @@ export function EventRequestFields({ value, onChange }: EventRequestFieldsProps)
               href={EVENT_REQUEST_LINKS.moreInfo}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-2 hover:text-foreground"
+              className="uzh-link"
             >
               information on submitting a request
             </a>
             . Events may only be publicized after written approval has been granted.
           </span>
         </label>
-        <label className="flex items-center gap-2 text-xs text-foreground">
+        <label className="flex items-center gap-3 text-uzh-ink">
           <input
             type="checkbox"
             checked={value.wantsOrderConfirmation}
             onChange={(e) => set("wantsOrderConfirmation", e.target.checked)}
-            className="size-3.5 shrink-0 accent-[var(--uzh-blue)]"
+            className="size-6 shrink-0 accent-uzh-blue"
           />
           I would like to receive an order confirmation.
         </label>
@@ -299,12 +299,10 @@ export function EventRequestFields({ value, onChange }: EventRequestFieldsProps)
 
 function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
+    <fieldset className="flex flex-col gap-3 border-t border-uzh-light-grey-3 pt-4 first:border-t-0 first:pt-0">
+      <legend className="mb-1 text-lg font-semibold text-uzh-ink">{title}</legend>
       {children}
-    </div>
+    </fieldset>
   );
 }
 
@@ -318,13 +316,18 @@ function FieldLabel({
   children: ReactNode;
 }) {
   return (
-    <Label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-muted-foreground">
+    <Label htmlFor={htmlFor} className="mb-1.5 block text-base font-semibold text-uzh-ink">
       {children}
-      {required && <span className="text-destructive">*</span>}
+      {required && (
+        <span className="ml-0.5 text-uzh-orange-4" aria-label="required">
+          *
+        </span>
+      )}
     </Label>
   );
 }
 
+/** A yes/no question as two clearly labelled choices instead of a switch. */
 function YesNoRow({
   label,
   checked,
@@ -335,12 +338,25 @@ function YesNoRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <Label className="text-xs font-normal text-foreground">{label}</Label>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="text-[11px] text-muted-foreground">{checked ? "Yes" : "No"}</span>
-        <Switch checked={checked} onCheckedChange={onChange} />
+    <fieldset className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <legend className="float-left text-base text-uzh-ink sm:max-w-[65%]">{label}</legend>
+      <div className="flex shrink-0 gap-2">
+        {[true, false].map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={checked === v}
+            onClick={() => onChange(v)}
+            className={
+              checked === v
+                ? "min-h-10 min-w-16 rounded-full border-2 border-uzh-blue bg-uzh-blue px-4 text-sm font-semibold text-white"
+                : "min-h-10 min-w-16 rounded-full border-2 border-uzh-light-grey-5 bg-white px-4 text-sm font-semibold text-uzh-ink hover:border-uzh-blue"
+            }
+          >
+            {v ? "Yes" : "No"}
+          </button>
+        ))}
       </div>
-    </div>
+    </fieldset>
   );
 }

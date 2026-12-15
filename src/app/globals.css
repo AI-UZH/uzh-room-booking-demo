@@ -2,27 +2,29 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * UZH Corporate Design tokens (UZH Corporate Colors manual + UZH Frontend
+ * Style Guide 2.11.0), applied through the shadcn/Tailwind theme so every
+ * component picks them up. Only official palette values live in this file —
+ * don't add other hues anywhere in the app; reach for a token instead.
+ *
+ * Readability: this demo is used by people who aren't always comfortable
+ * with software, so the small text sizes are deliberately bumped up
+ * (text-xs = 14px, text-sm = 15px) and nothing renders below 14px.
+ */
 
 @theme inline {
+  --font-sans: var(--font-source-sans), "Source Sans Pro", Arial, sans-serif;
+  --font-heading: var(--font-source-sans), "Source Sans Pro", Arial, sans-serif;
+  --font-mono: var(--font-source-sans), "Source Sans Pro", Arial, sans-serif;
+
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,99 +41,141 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* UZH palette as Tailwind colors: bg-uzh-blue, text-uzh-apple-5, … */
+  --color-uzh-blue: #0028a5;
+  --color-uzh-blue-1: #bdc9e8;
+  --color-uzh-blue-2: #7596ff;
+  --color-uzh-blue-3: #3062ff;
+  --color-uzh-blue-4: #001e7c;
+  --color-uzh-blue-5: #001452;
+  --color-uzh-cyan: #4ac9e3;
+  --color-uzh-cyan-1: #dbf4f9;
+  --color-uzh-cyan-4: #1ea7c4;
+  --color-uzh-cyan-5: #147082;
+  --color-uzh-apple: #a4d233;
+  --color-uzh-apple-1: #ecf6d6;
+  --color-uzh-apple-2: #dbedad;
+  --color-uzh-apple-4: #7ca023;
+  --color-uzh-apple-5: #536b18;
+  --color-uzh-gold: #ffc845;
+  --color-uzh-gold-1: #fff4da;
+  --color-uzh-gold-2: #ffe9b5;
+  --color-uzh-gold-4: #f3ab00;
+  --color-uzh-gold-5: #a27200;
+  --color-uzh-orange-1: #ffdbcc;
+  --color-uzh-orange-4: #bd3902;
+  --color-uzh-orange-5: #7e2601;
+  --color-uzh-berry: #bf0d3e;
+  --color-uzh-berry-1: #fbc6d4;
+  --color-uzh-grey-1: #c2c2c2;
+  --color-uzh-grey-3: #666666;
+  --color-uzh-grey-4: #4d4d4d;
+  --color-uzh-light-grey-1: #fafafa;
+  --color-uzh-light-grey-2: #efefef;
+  --color-uzh-light-grey-3: #e7e7e7;
+  --color-uzh-light-grey-5: #d7d7d7;
+  --color-uzh-tint: #f5f5fb;
+  --color-uzh-ink: #121212;
+  --color-uzh-body: #4c4c4c;
+  --color-uzh-link: #365dd5;
+
+  /* Square cards, pill buttons (UZH Frontend Style Guide). */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 9999px;
+
+  --shadow-card: 0 7px 22px -4px rgb(0 0 0 / 0.07);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.19 0.01 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.01 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.01 265);
+  --background: #ffffff;
+  --foreground: #121212;
+  --card: #ffffff;
+  --card-foreground: #121212;
+  --popover: #ffffff;
+  --popover-foreground: #121212;
   --primary: #0028a5;
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.97 0.002 265);
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5fb;
   --secondary-foreground: #0028a5;
-  --muted: oklch(0.97 0.002 265);
-  --muted-foreground: oklch(0.47 0.02 265);
-  --accent: oklch(0.94 0.03 235);
+  --muted: #efefef;
+  --muted-foreground: #4c4c4c;
+  --accent: #f5f5fb;
   --accent-foreground: #0028a5;
-  --destructive: oklch(0.5 0.19 12);
-  --border: oklch(0.9 0.006 265);
-  --input: oklch(0.9 0.006 265);
+  --destructive: #bd3902;
+  --border: #d7d7d7;
+  --input: #a3a3a3;
   --ring: #0028a5;
-  --chart-1: #0028a5;
-  --chart-2: oklch(0.78 0.14 200);
-  --chart-3: oklch(0.79 0.19 128);
-  --chart-4: oklch(0.83 0.14 90);
-  --chart-5: oklch(0.63 0.24 35);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.99 0 0);
-  --sidebar-foreground: oklch(0.19 0.01 265);
-  --sidebar-primary: #0028a5;
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.97 0.002 265);
-  --sidebar-accent-foreground: #0028a5;
-  --sidebar-border: oklch(0.9 0.006 265);
-  --sidebar-ring: #0028a5;
+  --radius: 0px;
 
   --uzh-blue: #0028a5;
-  --uzh-teal: #4ac9e3;
-  --uzh-green: #a4d233;
-  --uzh-yellow: #ffc845;
-  --uzh-orange: #fc4c02;
-  --uzh-red: #bf0d3e;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-uzh-body;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-uzh-ink;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  :focus-visible {
+    outline: 2px solid #0028a5;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Kicker above headings — 600 weight, UZH Blue. */
+  .uzh-kicker {
+    @apply text-sm font-semibold text-uzh-blue;
+  }
+  /* Text links inside running copy. */
+  .uzh-link {
+    @apply font-semibold text-uzh-link underline underline-offset-2 hover:text-uzh-blue;
+  }
+  /* Full-radius tag on a tint-1 fill. */
+  .uzh-tag {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold leading-tight;
+  }
+  /* Square card with the style-guide soft shadow. */
+  .uzh-card {
+    @apply border border-uzh-light-grey-3 bg-white shadow-card;
+  }
+  /* Small square "pixel" cluster motif (one per view, never behind text). */
+  .uzh-pixels {
+    display: grid;
+    grid-template-columns: repeat(4, 10px);
+    grid-auto-rows: 10px;
+    gap: 3px;
+  }
+  .uzh-pixels > span {
+    background: currentColor;
   }
 }

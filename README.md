@@ -11,11 +11,33 @@ This is a **non-official demo**. It is not affiliated with or endorsed by UZH IT
 ## Stack
 
 - [Next.js](https://nextjs.org) (App Router) + React + TypeScript
-- Tailwind CSS, styled with UZH's corporate colors and Source Sans 3
-- [shadcn/ui](https://ui.shadcn.com) components + [Lucide](https://lucide.dev) icons
+- Tailwind CSS v4, styled strictly to the UZH Corporate Design (official palette, Source Sans 3,
+  square cards, pill buttons) with the UZH.ai lockup
+- Radix / shadcn primitives restyled for UZH; icons are the official UZH web UI icons and the
+  MELS topic icons (`src/components/uzh-icons.tsx`; Icons: MELS, University of Zurich
+  (www.div.uzh.ch), CC BY-NC-ND 4.0). No other icon library.
 - [Supabase](https://supabase.com) — Postgres database, Auth, RLS, and an Edge Function for email
 - See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full design and the plan for
   eventually moving this onto UZH's own (Microsoft) infrastructure.
+
+## Designed for everyone
+
+The interface is written for people who don't use booking tools every day: larger text and
+buttons, labelled buttons instead of bare icons, numbered steps, "?" explainers next to anything
+unfamiliar, and a yellow demo notice on every page, in every booking step and in every email.
+
+Managers (Approver and up) get one page, **Requests** (`/bookings`), with four tabs:
+*Waiting for you* (approve in one click, decline with an optional message), *Coming up*
+(agenda by day), *All bookings* (search and filter everything) and *Questions* (enquiries
+from guests).
+
+## Database update needed for this version
+
+Apply `supabase/migrations/20260916000020_booking_rule_hardening.sql` (`npx supabase db push`)
+and redeploy the email function (`npx supabase functions deploy send-booking-email`). The
+migration makes the server always decide approval from the room (no bypass), rejects bookings
+in the past, end-before-start times and more attendees than seats, and only lets managers
+decide requests that are still waiting.
 
 ## Roles
 
