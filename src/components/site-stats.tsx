@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const VISITOR_ID_KEY = "uzh-rooms-visitor-id";
@@ -26,8 +25,8 @@ function getOrCreateVisitorId(): string | undefined {
 }
 
 /**
- * Small, deliberately unobtrusive counters for the hero banner. Visitors are
- * counted anonymously by a random ID kept in this browser — see
+ * Two small counters for the "built with AI" panel. Visitors are counted
+ * anonymously by a random ID kept in this browser — see
  * 20260916000019_site_stats.sql.
  */
 export function SiteStats() {
@@ -49,18 +48,18 @@ export function SiteStats() {
   if (!stats) return null;
 
   return (
-    <p
-      className="mt-6 flex items-center justify-end gap-x-4 text-[11px] text-white/55"
-      title="Unique visitors are counted anonymously using a random ID stored in your browser — no personal data."
+    <dl
+      className="mt-6 grid grid-cols-2 gap-4 border-t border-uzh-blue-4 pt-5"
+      title="Visitors are counted anonymously using a random ID stored in your browser — no personal data."
     >
-      <span className="inline-flex items-center gap-1">
-        <Users className="size-3" aria-hidden="true" />
-        {stats.visitors.toLocaleString("en-GB")} {stats.visitors === 1 ? "visitor" : "visitors"}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <CalendarCheck className="size-3" aria-hidden="true" />
-        {stats.bookings.toLocaleString("en-GB")} {stats.bookings === 1 ? "room booked" : "rooms booked"}
-      </span>
-    </p>
+      <div>
+        <dd className="text-3xl font-bold text-white">{stats.visitors.toLocaleString("de-CH")}</dd>
+        <dt className="text-sm text-uzh-blue-1">people have tried this demo</dt>
+      </div>
+      <div>
+        <dd className="text-3xl font-bold text-white">{stats.bookings.toLocaleString("de-CH")}</dd>
+        <dt className="text-sm text-uzh-blue-1">demo bookings made</dt>
+      </div>
+    </dl>
   );
 }

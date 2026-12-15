@@ -79,6 +79,7 @@ interface BookingRow {
   attendees: number | null;
   purpose: string | null;
   modified_at: string | null;
+  modified_by: string | null;
   event_request: EventRequestDetails | null;
 }
 
@@ -94,7 +95,7 @@ const GMAIL_APP_PASSWORD = Deno.env.get("GMAIL_APP_PASSWORD");
 const SMTP_FROM_EMAIL = Deno.env.get("SMTP_FROM_EMAIL") ?? `UZH Rooms <${GMAIL_USER ?? ""}>`;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-// Where the "Edit or cancel booking" link in every email points — the
+// Where the "Open my bookings (demo)" link in every email points — the
 // booker's own My Bookings page. Override with an APP_URL secret if the
 // app ever moves to a custom domain; not sensitive, so it's fine to have
 // a working default baked in.
@@ -264,11 +265,37 @@ function buildIcs(opts: {
 // stylesheets, so every rule that matters lives on the element itself.
 // ---------------------------------------------------------------------
 
-const UZH_BLUE = "#0028a5";
-const INK = "#1b1f27";
-const MUTED = "#5b6270";
-const BORDER = "#e4e7ec";
-const CARD_BG = "#f7f8fa";
+// Official UZH Corporate Design palette only (see the uzh-ai-corporate-design
+// skill / tokens.json). No other hues.
+const UZH_BLUE = "#0028A5";
+const INK = "#121212"; // UZH ink
+const MUTED = "#4C4C4C"; // body grey
+const BORDER = "#E7E7E7"; // hairline
+const CARD_BG = "#F5F5FB"; // Web Blue Light
+const PAGE_BG = "#F5F5FB";
+const GOLD_1 = "#FFF4DA"; // Gold tint 1 (demo notice)
+const FONT = "'Source Sans 3','Source Sans Pro',Arial,sans-serif";
+
+/** Escapes user-supplied text before it goes into the HTML email. */
+function esc(value: string | null | undefined): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const DEMO_NOTICE_HTML = `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${GOLD_1};margin:0 0 24px;">
+    <tr>
+      <td style="padding:14px 18px;font-size:15px;line-height:1.5;color:${INK};">
+        <strong>This is a demo booking.</strong> No real room has been reserved and nobody at UZH
+        will act on it. This app is a demonstration that shows what AI-assisted software
+        development can do.
+      </td>
+    </tr>
+  </table>`;
 
 interface EventCopy {
   eyebrow: string;
@@ -295,8 +322,8 @@ function formatWhen(date: string, startTime: string, endTime: string): string {
 function detailRow(label: string, value: string): string {
   return `
     <tr>
-      <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13px;color:${MUTED};white-space:nowrap;">${label}</td>
-      <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13px;color:${INK};font-weight:600;text-align:right;">${value}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:15px;color:${MUTED};white-space:nowrap;padding-right:12px;">${esc(label)}</td>
+      <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:15px;color:${INK};font-weight:600;text-align:right;">${esc(value)}</td>
     </tr>`;
 }
 
@@ -305,7 +332,7 @@ function yesNo(value: boolean): string {
 }
 
 function sectionLabel(text: string): string {
-  return `<p style="margin:20px 0 6px;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:${UZH_BLUE};">${text}</p>`;
+  return `<p style="margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:${UZH_BLUE};">${text}</p>`;
 }
 
 function formatAddress(institute: string, street: string, zip: string, city: string): string {
@@ -358,14 +385,14 @@ function eventRequestHtml(details: EventRequestDetails): string {
   ].join("");
 
   const table = (rows: string) =>
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD_BG};border-radius:12px;padding:4px 20px;">${rows}</table>`;
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD_BG};padding:4px 20px;">${rows}</table>`;
 
   return `
     <div style="margin-top:28px;padding-top:20px;border-top:1px solid ${BORDER};">
-      <p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:${MUTED};">
+      <p style="margin:0 0 4px;font-size:14px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:${MUTED};">
         Official event request
       </p>
-      <p style="margin:0;font-size:12px;line-height:1.6;color:${MUTED};">
+      <p style="margin:0;font-size:14px;line-height:1.6;color:${MUTED};">
         Submitted with this booking, mirroring Campus Culture's room request form.
       </p>
 
@@ -391,11 +418,11 @@ function eventRequestHtml(details: EventRequestDetails): string {
 
       ${
         details.comments
-          ? `${sectionLabel("Comments")}<p style="margin:0;font-size:13px;line-height:1.6;color:${INK};">${details.comments}</p>`
+          ? `${sectionLabel("Comments")}<p style="margin:0;font-size:15px;line-height:1.6;color:${INK};">${esc(details.comments)}</p>`
           : ""
       }
 
-      <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:${MUTED};">
+      <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:${MUTED};">
         By submitting this request you agreed to the
         <a href="${EVENT_REQUEST_LINKS.codeOfConduct}" style="color:${UZH_BLUE};">Code of Conduct</a>
         and
@@ -429,20 +456,20 @@ function renderEmail(opts: {
 
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:0;background:#eef0f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${copy.intro}</span>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f4;padding:32px 16px;">
+  <body style="margin:0;padding:0;background:${PAGE_BG};font-family:${FONT};">
+    <span style="display:none;max-height:0;overflow:hidden;opacity:0;">[Demo] ${copy.intro}</span>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE_BG};padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,0.08);">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#FFFFFF;overflow:hidden;border:1px solid ${BORDER};">
             <tr>
               <td style="background:${UZH_BLUE};padding:22px 32px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td style="font-size:15px;font-weight:700;color:#ffffff;letter-spacing:0.2px;">
-                      UZH&nbsp;Rooms
+                    <td style="font-size:17px;font-weight:700;color:#FFFFFF;">
+                      Universität Zürich&nbsp;|&nbsp;UZH.ai &middot; Room booking demo
                     </td>
-                    <td align="right" style="font-size:11px;color:rgba(255,255,255,0.75);text-transform:uppercase;letter-spacing:0.6px;">
+                    <td align="right" style="font-size:13px;font-weight:600;color:#FFFFFF;">
                       ${copy.eyebrow}
                     </td>
                   </tr>
@@ -451,24 +478,25 @@ function renderEmail(opts: {
             </tr>
             <tr>
               <td style="padding:32px;">
-                <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${copy.pillBg};color:${copy.pillFg};font-size:12px;font-weight:700;letter-spacing:0.3px;">
+                ${DEMO_NOTICE_HTML}
+                <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${copy.pillBg};color:${copy.pillFg};font-size:14px;font-weight:700;letter-spacing:0.3px;">
                   ${copy.pillLabel}
                 </span>
-                <h1 style="margin:16px 0 8px;font-size:21px;line-height:1.3;color:${INK};">
+                <h1 style="margin:16px 0 8px;font-size:24px;line-height:1.3;color:${INK};">
                   ${copy.heading}
                 </h1>
-                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:${MUTED};">
+                <p style="margin:0 0 20px;font-size:17px;line-height:1.6;color:${MUTED};">
                   ${copy.intro}
                 </p>
-                <a href="${MY_BOOKINGS_URL}" style="display:inline-block;margin:0 0 24px;padding:11px 22px;border-radius:8px;background:${UZH_BLUE};color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;">
+                <a href="${MY_BOOKINGS_URL}" style="display:inline-block;margin:0 0 24px;padding:13px 26px;border-radius:999px;background:${UZH_BLUE};color:#FFFFFF;font-size:16px;font-weight:700;text-decoration:none;">
                   Edit or cancel booking
                 </a>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD_BG};border-radius:12px;padding:4px 20px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CARD_BG};padding:4px 20px;">
                   ${rows}
                 </table>
                 ${copy.extraHtml ?? ""}
                 ${eventRequest ? eventRequestHtml(eventRequest) : ""}
-                <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:${MUTED};">
+                <p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED};">
                   The details above are a snapshot as of this email — to change the date, time, or
                   anything else, use the button above rather than replying here.
                 </p>
@@ -476,10 +504,11 @@ function renderEmail(opts: {
             </tr>
             <tr>
               <td style="padding:20px 32px;border-top:1px solid ${BORDER};">
-                <p style="margin:0;font-size:11px;line-height:1.6;color:#9aa0ac;">
-                  This is a non-official UZH Rooms demo. If you weren't expecting this email, you
-                  can ignore it. Sent by an automated Supabase Edge Function — do not reply. Manage
-                  your bookings any time at
+                <p style="margin:0;font-size:13px;line-height:1.6;color:${MUTED};">
+                  Universität Zürich | UZH.ai. This email comes from a demonstration app, not the
+                  official UZH room booking system. It was built with the help of AI to show what
+                  AI-assisted development makes possible. If you weren't expecting this email, you
+                  can ignore it. Please do not reply. Your demo bookings are at
                   <a href="${MY_BOOKINGS_URL}" style="color:${UZH_BLUE};">${MY_BOOKINGS_URL.replace(/^https?:\/\//, "")}</a>.
                 </p>
               </td>
@@ -505,6 +534,7 @@ function templateFor(
     purpose: string | null;
     note: string | null;
     previousWhen?: string;
+    changedBySelf?: boolean;
     eventRequest: EventRequestDetails | null;
   },
 ): { subject: string; html: string } {
@@ -522,52 +552,52 @@ function templateFor(
   switch (event) {
     case "requested":
       return {
-        subject: `Booking request received — ${titledRoomName}`,
+        subject: `[Demo] Booking request received — ${titledRoomName}`,
         html: renderEmail({
           ...base,
           copy: {
             eyebrow: "Request received",
             heading: "We've got your request",
-            intro: `Your request for ${ctx.roomName} is with Raumdisposition. You'll get another email the moment it's decided.`,
+            intro: `Your demo request for ${ctx.roomName} has been received. A room manager will look at it, and you'll get another email as soon as they decide.`,
             accent: UZH_BLUE,
-            pillBg: "#fff4d6",
-            pillFg: "#8a5b00",
+            pillBg: GOLD_1,
+            pillFg: INK,
             pillLabel: "Pending approval",
           },
         }),
       };
     case "confirmed":
       return {
-        subject: `Booking confirmed — ${titledRoomName}`,
+        subject: `[Demo] Booking confirmed — ${titledRoomName}`,
         html: renderEmail({
           ...base,
           copy: {
             eyebrow: "Confirmed",
             heading: "You're all set",
-            intro: `Your booking for ${ctx.roomName} is confirmed. See you there!`,
-            accent: "#1d8a3e",
-            pillBg: "#e2f6e8",
-            pillFg: "#1d8a3e",
+            intro: `Your demo booking for ${ctx.roomName} is confirmed. Remember: this is a demo, so the room is not really reserved.`,
+            accent: "#536B18",
+            pillBg: "#ECF6D6",
+            pillFg: "#536B18",
             pillLabel: "Confirmed",
           },
         }),
       };
     case "rejected":
       return {
-        subject: `Booking request declined — ${titledRoomName}`,
+        subject: `[Demo] Booking request declined — ${titledRoomName}`,
         html: renderEmail({
           ...base,
           copy: {
             eyebrow: "Not approved",
             heading: "This request was declined",
-            intro: `Your request for ${ctx.roomName} wasn't approved this time.`,
-            accent: "#b3261e",
-            pillBg: "#fbe4e2",
-            pillFg: "#b3261e",
+            intro: `Your demo request for ${ctx.roomName} wasn't approved this time.`,
+            accent: "#7E2601",
+            pillBg: "#FFDBCC",
+            pillFg: "#7E2601",
             pillLabel: "Declined",
             extraHtml: ctx.note
-              ? `<p style="margin:20px 0 0;padding:12px 16px;background:#fbe4e2;border-radius:10px;font-size:13px;line-height:1.6;color:#7a1a14;">
-                   <strong>Note from Raumdisposition:</strong> ${ctx.note}
+              ? `<p style="margin:20px 0 0;padding:12px 16px;background:#FFDBCC;font-size:15px;line-height:1.6;color:#7E2601;">
+                   <strong>Message from the room manager:</strong> ${esc(ctx.note)}
                  </p>`
               : undefined,
           },
@@ -575,35 +605,42 @@ function templateFor(
       };
     case "cancelled":
       return {
-        subject: `Booking cancelled — ${titledRoomName}`,
+        subject: `[Demo] Booking cancelled — ${titledRoomName}`,
         html: renderEmail({
           ...base,
           copy: {
             eyebrow: "Cancelled",
             heading: "This booking was cancelled",
-            intro: `The booking for ${ctx.roomName} has been cancelled and the slot is free again.`,
+            intro: `The demo booking for ${ctx.roomName} has been cancelled and the time is free again.`,
             accent: MUTED,
-            pillBg: "#eceef1",
-            pillFg: "#5b6270",
+            pillBg: "#EFEFEF",
+            pillFg: MUTED,
             pillLabel: "Cancelled",
+            extraHtml: ctx.note
+              ? `<p style="margin:20px 0 0;padding:12px 16px;background:${CARD_BG};font-size:15px;line-height:1.6;color:${INK};">
+                   <strong>Message:</strong> ${esc(ctx.note)}
+                 </p>`
+              : undefined,
           },
         }),
       };
     case "changed":
       return {
-        subject: `Booking rescheduled — ${titledRoomName}`,
+        subject: `[Demo] Booking changed — ${titledRoomName}`,
         html: renderEmail({
           ...base,
           copy: {
-            eyebrow: "Updated by admin",
-            heading: "Your booking was rescheduled",
-            intro: `An admin updated the details for your booking at ${ctx.roomName}. Here's the new time:`,
+            eyebrow: ctx.changedBySelf ? "Updated" : "Updated by a room manager",
+            heading: "Your booking was changed",
+            intro: ctx.changedBySelf
+              ? `You changed your demo booking for ${ctx.roomName}. Here are the new details:`
+              : `A room manager changed your demo booking for ${ctx.roomName}. Here are the new details:`,
             accent: UZH_BLUE,
-            pillBg: "#dfe7fb",
+            pillBg: "#BDC9E8",
             pillFg: UZH_BLUE,
             pillLabel: "Rescheduled",
             extraHtml: ctx.previousWhen
-              ? `<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:${MUTED};">
+              ? `<p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:${MUTED};">
                    Previously: <span style="text-decoration:line-through;">${ctx.previousWhen}</span>
                  </p>`
               : undefined,
@@ -676,6 +713,7 @@ Deno.serve(async (req) => {
     purpose: booking.purpose,
     note: booking.decision_note,
     eventRequest: booking.event_request,
+    changedBySelf: !!booking.modified_by && booking.modified_by === booking.user_id,
     previousWhen:
       event === "changed" && payload.old_record
         ? formatWhen(payload.old_record.date, payload.old_record.start_time, payload.old_record.end_time)
@@ -700,9 +738,9 @@ Deno.serve(async (req) => {
             bookingId: booking.id,
             method: isCancel ? "CANCEL" : "REQUEST",
             status: isCancel ? "CANCELLED" : "CONFIRMED",
-            title: booking.purpose || `Room booking — ${room.name}`,
+            title: `[Demo] ${booking.purpose || `Room booking — ${room.name}`}`,
             location: [room.name, buildingName, buildingAddress].filter(Boolean).join(", "),
-            description: `Booked via UZH Rooms.${booking.attendees ? ` ${booking.attendees} attendees.` : ""}`,
+            description: `DEMO booking (not a real reservation) made in the UZH.ai room booking demo.${booking.attendees ? ` ${booking.attendees} attendees.` : ""}`,
             date: booking.date,
             startTime: booking.start_time,
             endTime: booking.end_time,

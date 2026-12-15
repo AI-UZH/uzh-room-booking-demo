@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { CornerDownRight, Info, MessageSquare, Pin, Send, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { Callout } from "@/components/explainer";
+import { TopicFeedback } from "@/components/uzh-icons";
 import { createClient } from "@/lib/supabase/client";
 import {
   FEEDBACK_CATEGORIES,
@@ -25,14 +26,14 @@ import {
 } from "@/actions/feedback-actions";
 
 const CATEGORY_STYLE: Record<FeedbackCategory, string> = {
-  idea: "bg-[var(--uzh-blue)]/10 text-[var(--uzh-blue)]",
-  problem: "bg-[#fbe4e2] text-[#b3261e]",
-  question: "bg-[var(--uzh-yellow)]/25 text-[color:oklch(0.45_0.12_80)]",
-  praise: "bg-[var(--uzh-green)]/25 text-[color:oklch(0.4_0.14_128)]",
+  idea: "bg-uzh-tint text-uzh-blue",
+  problem: "bg-uzh-orange-1 text-uzh-orange-5",
+  question: "bg-uzh-gold-1 text-uzh-ink",
+  praise: "bg-uzh-apple-1 text-uzh-apple-5",
 };
 
 const textareaClassName =
-  "w-full resize-none rounded-md border border-input bg-white px-3 py-2 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-[var(--uzh-blue)] focus-visible:ring-2 focus-visible:ring-[var(--uzh-blue)]/20";
+  "w-full resize-y border border-input bg-white px-3.5 py-2.5 text-base text-uzh-ink outline-none placeholder:text-uzh-grey-3 focus-visible:border-uzh-blue focus-visible:outline-2 focus-visible:outline-uzh-blue";
 
 interface FeedbackDrawerProps {
   open: boolean;
@@ -96,39 +97,38 @@ export function FeedbackDrawer({ open, onOpenChange, isSuperAdmin, onOpenGuide }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 content-start gap-3 overflow-y-auto rounded-none p-5 sm:max-w-md"
+        className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-lg translate-x-0 translate-y-0 content-start gap-4 overflow-y-auto p-6 sm:max-w-lg"
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg">
-            <MessageSquare className="size-5 text-[var(--uzh-blue)]" />
+          <TopicFeedback className="size-12 text-uzh-blue" />
+          <DialogTitle className="pr-24">
             Feedback &amp; ideas
           </DialogTitle>
           <DialogDescription>
-            Tell us what to improve, or see what others suggested. No account needed.
+            Tell us what you liked, what was confusing, or what you are missing. You don&apos;t need an
+            account.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-2.5 rounded-lg border border-[var(--uzh-blue)]/20 bg-[var(--uzh-blue)]/5 p-3 text-xs leading-relaxed text-foreground/80">
-          <Info className="mt-0.5 size-4 shrink-0 text-[var(--uzh-blue)]" />
-          <p>
-            This is a <strong>demo</strong> built quickly with AI to show what&apos;s possible — not
-            every feature is real on purpose (e.g. UZH Microsoft sign-in).{" "}
-            <button
+        <Callout tone="demo">
+          This is a <strong>demo</strong> built with the help of AI to show what&apos;s possible —
+          some things are left out on purpose (for example signing in with your UZH Microsoft
+          account).{" "}
+          <button
               type="button"
               onClick={() => {
                 onOpenChange(false);
                 onOpenGuide();
               }}
-              className="font-medium text-[var(--uzh-blue)] underline underline-offset-2"
+              className="font-semibold underline underline-offset-2 hover:text-uzh-blue"
             >
               See what works and what doesn&apos;t
             </button>
             .
-          </p>
-        </div>
+        </Callout>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="w-full">
+          <TabsList>
             <TabsTrigger value="share" className="flex-1">
               Leave feedback
             </TabsTrigger>
@@ -139,31 +139,30 @@ export function FeedbackDrawer({ open, onOpenChange, isSuperAdmin, onOpenGuide }
 
           <TabsContent value="share" className="mt-3 flex flex-col gap-4">
             <div>
-              <Label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-                What kind of feedback?
-              </Label>
+              <p className="mb-2 text-base font-semibold text-uzh-ink">What kind of feedback?</p>
               <div className="grid grid-cols-2 gap-2">
                 {FEEDBACK_CATEGORIES.map((c) => (
                   <button
                     key={c.value}
                     type="button"
+                    aria-pressed={category === c.value}
                     onClick={() => setCategory(c.value)}
                     className={cn(
-                      "rounded-lg border px-3 py-2 text-left transition-colors",
+                      "border-2 px-3 py-2.5 text-left transition-colors",
                       category === c.value
-                        ? "border-[var(--uzh-blue)] bg-[var(--uzh-blue)]/5"
-                        : "border-input bg-white hover:border-[var(--uzh-blue)]/40",
+                        ? "border-uzh-blue bg-uzh-tint"
+                        : "border-uzh-light-grey-5 bg-white hover:border-uzh-blue",
                     )}
                   >
-                    <span className="block text-sm font-semibold text-foreground">{c.label}</span>
-                    <span className="block text-[11px] text-muted-foreground">{c.hint}</span>
+                    <span className="block text-base font-semibold text-uzh-ink">{c.label}</span>
+                    <span className="block text-sm text-uzh-body">{c.hint}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <Label htmlFor="fb-message" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <Label htmlFor="fb-message" className="mb-1.5 block text-base font-semibold text-uzh-ink">
                 Your feedback
               </Label>
               <textarea
@@ -175,13 +174,13 @@ export function FeedbackDrawer({ open, onOpenChange, isSuperAdmin, onOpenGuide }
                 placeholder="What would make this better for you?"
                 className={textareaClassName}
               />
-              <p className="mt-1 text-right text-[11px] text-muted-foreground">
+              <p className="mt-1 text-right text-sm text-uzh-body">
                 {remaining} characters left
               </p>
             </div>
 
             <div>
-              <Label htmlFor="fb-name" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+              <Label htmlFor="fb-name" className="mb-1.5 block text-base font-semibold text-uzh-ink">
                 Your name (optional)
               </Label>
               <Input
@@ -191,31 +190,30 @@ export function FeedbackDrawer({ open, onOpenChange, isSuperAdmin, onOpenGuide }
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Leave blank to stay anonymous"
               />
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-sm text-uzh-body">
                 Feedback is public on the wall. Please don&apos;t include personal or confidential
                 information.
               </p>
             </div>
 
             <Button
-              className="w-full gap-1.5 bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
+              className="w-full"
               disabled={sending || message.trim().length < 3}
               onClick={() => void submit()}
             >
-              <Send className="size-4" />
               {sending ? "Sending…" : "Send feedback"}
             </Button>
           </TabsContent>
 
           <TabsContent value="wall" className="mt-3 flex flex-col gap-3">
             {loadError ? (
-              <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p className="bg-uzh-orange-1 px-4 py-3 text-base text-uzh-ink">
                 Couldn&apos;t load the wall right now — please try again in a moment.
               </p>
             ) : items === null ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+              <p className="py-6 text-center text-base text-uzh-body">Loading…</p>
             ) : items.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
+              <p className="py-6 text-center text-base text-uzh-body">
                 Nothing here yet — be the first to leave feedback.
               </p>
             ) : (
@@ -270,37 +268,35 @@ function FeedbackCard({
   };
 
   return (
-    <article className="rounded-xl border border-border bg-white p-3.5">
+    <article className="uzh-card p-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+            "uzh-tag",
             CATEGORY_STYLE[item.category],
           )}
         >
           {category?.label}
         </span>
         {item.pinned && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-            <Pin className="size-3" />
+          <span className="uzh-tag bg-uzh-blue text-white">
             Pinned
           </span>
         )}
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-sm text-uzh-body">
           {item.authorName || "Anonymous"} · {format(parseISO(item.createdAt), "d MMM yyyy")}
         </span>
       </div>
-      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground">{item.message}</p>
+      <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-uzh-ink">{item.message}</p>
 
       {item.reply && !editing && (
-        <div className="mt-3 flex gap-2 rounded-lg border-l-2 border-[var(--uzh-blue)] bg-[var(--uzh-blue)]/5 p-3">
-          <CornerDownRight className="mt-0.5 size-4 shrink-0 text-[var(--uzh-blue)]" />
+        <div className="mt-3 bg-uzh-tint p-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--uzh-blue)]">
+            <p className="text-sm font-semibold text-uzh-blue">
               Reply from the team
               {item.repliedAt ? ` · ${format(parseISO(item.repliedAt), "d MMM yyyy")}` : ""}
             </p>
-            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+            <p className="mt-1 whitespace-pre-line text-base leading-relaxed text-uzh-ink">
               {item.reply}
             </p>
           </div>
@@ -308,7 +304,7 @@ function FeedbackCard({
       )}
 
       {isSuperAdmin && (
-        <div className="mt-3 border-t border-dashed border-border pt-3">
+        <div className="mt-3 border-t border-uzh-light-grey-3 pt-3">
           {editing ? (
             <div className="flex flex-col gap-2">
               <textarea
@@ -323,7 +319,6 @@ function FeedbackCard({
                 <Button
                   size="sm"
                   disabled={busy}
-                  className="bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
                   onClick={() => void saveReply()}
                 >
                   {busy ? "Saving…" : "Publish reply"}
@@ -348,16 +343,11 @@ function FeedbackCard({
                   </Button>
                 </>
               ) : (
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Delete feedback"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  <Trash2 className="size-4" />
+                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)}>
+                  Delete
                 </Button>
               )}
-              <span className="ml-auto text-[11px] text-muted-foreground">Super admin</span>
+              <span className="ml-auto text-sm text-uzh-body">Super admin</span>
             </div>
           )}
         </div>

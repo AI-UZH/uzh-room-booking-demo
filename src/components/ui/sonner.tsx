@@ -1,32 +1,19 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { UiClock, UiError, UiSuccess } from "@/components/uzh-icons"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="light"
       className="toaster group"
       icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
+        success: <UiSuccess className="size-5 text-uzh-apple-5" />,
+        info: <UiError className="size-5 rotate-180 text-uzh-blue" />,
+        warning: <UiError className="size-5 text-uzh-gold-5" />,
+        error: <UiError className="size-5 text-uzh-orange-4" />,
+        loading: <UiClock className="size-5 animate-pulse text-uzh-blue" />,
       }}
       style={
         {
@@ -38,7 +25,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast !text-base !shadow-card",
+          title: "!text-base !font-semibold !text-uzh-ink",
+          description: "!text-sm !text-uzh-body",
         },
       }}
       {...props}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { cloneElement, useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { CheckboxField } from "@/components/ui/checkbox-field";
+import { Callout } from "@/components/explainer";
 import {
   Select,
   SelectContent,
@@ -84,6 +85,15 @@ export function RoomForm({
     setForm((f) => ({ ...f, [key]: value }));
 
   const handleSubmit = async () => {
+    const capacity = Number(form.capacity);
+    if (!Number.isInteger(capacity) || capacity < 1) {
+      setError("Please enter the number of seats as a whole number, e.g. 40.");
+      return;
+    }
+    if (form.imageUrl.trim() && !form.imageUrl.trim().startsWith("/")) {
+      setError("The photo must be a file in this app, starting with “/images/…”. Leave it empty to show a placeholder.");
+      return;
+    }
     setSaving(true);
     setError(null);
 
@@ -93,7 +103,7 @@ export function RoomForm({
       short_code: form.shortCode.trim() || form.code.trim(),
       building_id: form.buildingId,
       room_type_id: form.roomTypeSlug ? roomTypeIdBySlug[form.roomTypeSlug] ?? null : null,
-      capacity: Number(form.capacity) || 1,
+      capacity,
       description: form.description.trim(),
       image_url: form.imageUrl.trim(),
       image_alt: form.imageAlt.trim() || form.name.trim(),
@@ -124,12 +134,12 @@ export function RoomForm({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Code (slug)">
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Code (slug)" hint="Lower case, used in links, e.g. hah-e-03">
           <Input value={form.code} onChange={(e) => set("code", e.target.value)} placeholder="hah-e-03" />
         </Field>
-        <Field label="Short code">
+        <Field label="Short code" hint="As shown on signs, e.g. HAH-E-03">
           <Input
             value={form.shortCode}
             onChange={(e) => set("shortCode", e.target.value)}
@@ -146,7 +156,7 @@ export function RoomForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Building">
           <Select value={form.buildingId} onValueChange={(v) => set("buildingId", v)}>
             <SelectTrigger className="w-full">
@@ -177,7 +187,7 @@ export function RoomForm({
         </Field>
       </div>
 
-      <Field label="Capacity">
+      <Field label="Number of seats">
         <Input
           type="number"
           min={1}
@@ -191,20 +201,20 @@ export function RoomForm({
           rows={3}
           value={form.description}
           onChange={(e) => set("description", e.target.value)}
-          className="w-full resize-none rounded-md border border-input bg-white px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-[var(--uzh-blue)] focus-visible:ring-2 focus-visible:ring-[var(--uzh-blue)]/20"
+          className="w-full resize-y border border-input bg-white px-3.5 py-2.5 text-base text-uzh-ink outline-none focus-visible:border-uzh-blue focus-visible:outline-2 focus-visible:outline-uzh-blue"
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Image URL">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Photo (file path)" hint="Leave empty to show a placeholder">
           <Input value={form.imageUrl} onChange={(e) => set("imageUrl", e.target.value)} placeholder="/images/rooms/…/1.jpg" />
         </Field>
-        <Field label="Image alt text">
+        <Field label="Photo description" hint="Read aloud to blind visitors">
           <Input value={form.imageAlt} onChange={(e) => set("imageAlt", e.target.value)} />
         </Field>
       </div>
 
-      <Field label="Features (comma-separated)">
+      <Field label="Features" hint="Separate with commas, e.g. Tiered seating, Lecture capture">
         <Input
           value={form.features}
           onChange={(e) => set("features", e.target.value)}
@@ -212,14 +222,15 @@ export function RoomForm({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-border p-3">
+      <fieldset className="grid grid-cols-1 gap-x-6 gap-y-3 bg-uzh-tint p-4 sm:grid-cols-2">
+        <legend className="sr-only">Settings and equipment</legend>
         <ToggleField
-          label="Needs approval"
+          label="Bookings need approval by a room manager"
           checked={form.requiresApproval}
           onChange={(v) => set("requiresApproval", v)}
         />
         <ToggleField
-          label="Wheelchair accessible"
+          label="Step-free access"
           checked={form.wheelchairAccessible}
           onChange={(v) => set("wheelchairAccessible", v)}
         />
@@ -232,20 +243,23 @@ export function RoomForm({
           onChange={(v) => set("hasVideoConferencing", v)}
         />
         <ToggleField
-          label="Natural light"
+          label="Daylight"
           checked={form.hasNaturalLight}
           onChange={(v) => set("hasNaturalLight", v)}
         />
-      </div>
+      </fieldset>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <Callout tone="important" title="Please check this">
+          {error}
+        </Callout>
+      )}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
         <Button
-          className="bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
           onClick={() => void handleSubmit()}
           disabled={saving || !form.code || !form.name || !form.buildingId}
         >
@@ -256,11 +270,15 @@ export function RoomForm({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactElement }) {
+  const id = useId();
   return (
     <div>
-      <Label className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</Label>
-      {children}
+      <Label htmlFor={id} className="mb-1.5 block text-base font-semibold text-uzh-ink">
+        {label}
+      </Label>
+      {cloneElement(children as React.ReactElement<{ id?: string }>, { id })}
+      {hint && <p className="mt-1 text-sm text-uzh-body">{hint}</p>}
     </div>
   );
 }
@@ -274,10 +292,10 @@ function ToggleField({
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <div className="flex items-center gap-2 py-1">
-      <Switch checked={checked} onCheckedChange={onChange} />
-      <span className="text-sm text-foreground">{label}</span>
-    </div>
+    <CheckboxField id={id} checked={checked} onChange={onChange}>
+      {label}
+    </CheckboxField>
   );
 }

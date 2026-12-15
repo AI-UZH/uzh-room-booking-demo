@@ -1,37 +1,48 @@
 "use client";
 
-import { ArrowUpDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Room } from "@/lib/rooms";
 
 export type RoomSort = "name" | "capacity-asc" | "capacity-desc";
 
 const OPTIONS: { value: RoomSort; label: string }[] = [
-  { value: "name", label: "Name (A–Z)" },
-  { value: "capacity-asc", label: "Capacity: small to large" },
-  { value: "capacity-desc", label: "Capacity: large to small" },
+  { value: "name", label: "Name (A to Z)" },
+  { value: "capacity-asc", label: "Smallest rooms first" },
+  { value: "capacity-desc", label: "Largest rooms first" },
 ];
 
 export function sortRooms(rooms: Room[], sort: RoomSort): Room[] {
-  if (sort === "name") return rooms;
+  if (sort === "name") return [...rooms].sort((a, b) => a.name.localeCompare(b.name));
   const dir = sort === "capacity-asc" ? 1 : -1;
   return [...rooms].sort((a, b) => dir * (a.capacity - b.capacity) || a.name.localeCompare(b.name));
 }
 
-export function RoomSortSelect({ value, onChange }: { value: RoomSort; onChange: (v: RoomSort) => void }) {
+export function RoomSortSelect({
+  value,
+  onChange,
+  id = "room-sort",
+}: {
+  value: RoomSort;
+  onChange: (v: RoomSort) => void;
+  id?: string;
+}) {
   return (
-    <Select value={value} onValueChange={(v) => onChange(v as RoomSort)}>
-      <SelectTrigger className="h-8 w-52 gap-1.5" aria-label="Sort rooms">
-        <ArrowUpDown className="size-3.5 text-muted-foreground" />
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {OPTIONS.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-base font-semibold text-uzh-ink">
+        Sort by
+      </label>
+      <Select value={value} onValueChange={(v) => onChange(v as RoomSort)}>
+        <SelectTrigger id={id} className="w-56">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {OPTIONS.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

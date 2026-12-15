@@ -1,29 +1,32 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/lib/data/profile";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";
-import { DemoAccountsMenu } from "@/components/demo-accounts-menu";
+import { PageShell } from "@/components/site/page-shell";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  // Already logged in? Nothing to do here.
+  if (await getCurrentProfile(await createClient())) redirect("/");
+
   return (
-    <AuthCard
-      title="Log in"
-      subtitle="UZH members can see live availability and book instantly."
-      footer={
-        <>
-          No account yet?{" "}
-          <Link href="/signup" className="font-medium text-[var(--uzh-blue)] hover:underline">
-            Sign up
-          </Link>
-        </>
-      }
-    >
-      <div className="mb-5 flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 p-3 text-center">
-        <p className="text-xs text-muted-foreground">
-          Don&apos;t have a UZH account? Try the showcase instantly with a demo account.
-        </p>
-        <DemoAccountsMenu currentRole="external" />
-      </div>
-      <LoginForm />
-    </AuthCard>
+    <PageShell profile={null}>
+      <AuthCard
+        title="Log in"
+        subtitle="Once you're logged in, you can see which rooms are free and book them."
+        footer={
+          <>
+            No account yet?{" "}
+            <Link href="/signup" className="uzh-link">
+              Create one here
+            </Link>{" "}
+            — it takes about a minute.
+          </>
+        }
+      >
+        <LoginForm />
+      </AuthCard>
+    </PageShell>
   );
 }

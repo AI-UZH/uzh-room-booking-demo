@@ -57,7 +57,7 @@ export interface Room {
   sourceUrl: string;
   /** Uniability room page, when one exists for this room. */
   uniabilityUrl?: string;
-  /** 360°/3D room viewer iframe URLs from del.uzh.ch (front/back view, etc). */
+  /** 360°/3D room viewer iframe URLs from campuskultur.uzh.ch (formerly del.uzh.ch) (front/back view, etc). */
   visual3dUrls: string[];
   roomType: RoomType | null;
   /** Auditoriums, event spaces, and dining spaces route through an approver instead of auto-confirming. */

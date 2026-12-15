@@ -7,31 +7,38 @@ interface FilterPillGroupProps {
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  /** Visually hide the label (it is still read out by screen readers). */
+  hideLabel?: boolean;
 }
 
-/** A row of pill-style single-select buttons — shared by the room-type and
- * capacity filters so Browse rooms and Calendar look and behave the same. */
-export function FilterPillGroup({ label, options, value, onChange }: FilterPillGroupProps) {
+/** Single-choice pill buttons. Every option is visible — no hidden dropdown to discover. */
+export function FilterPillGroup({ label, options, value, onChange, hideLabel }: FilterPillGroupProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <fieldset>
+      <legend className={cn("mb-2 text-base font-semibold text-uzh-ink", hideLabel && "sr-only")}>
         {label}
-      </span>
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          onClick={() => onChange(opt.value)}
-          className={cn(
-            "rounded-full border px-3 py-1 text-sm font-medium transition-colors",
-            value === opt.value
-              ? "border-[var(--uzh-blue)] bg-[var(--uzh-blue)] text-white"
-              : "border-input bg-white text-foreground hover:border-[var(--uzh-blue)]/50 hover:bg-accent",
-          )}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(opt.value)}
+              className={cn(
+                "min-h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors",
+                active
+                  ? "border-uzh-blue bg-uzh-blue text-white"
+                  : "border-uzh-light-grey-5 bg-white text-uzh-ink hover:border-uzh-blue",
+              )}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

@@ -5,7 +5,7 @@ import type { Database } from "./types";
 /**
  * Refreshes the Supabase auth session on every request so Server
  * Components always see an up-to-date cookie. Called from
- * middleware.ts at the project root.
+ * src/proxy.ts (Next 16 renamed middleware to proxy).
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

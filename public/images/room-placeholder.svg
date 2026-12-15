@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="No photo available yet">
+  <rect width="800" height="600" fill="#F5F5FB"/>
+  <g fill="#BDC9E8">
+    <rect x="352" y="252" width="22" height="22"/><rect x="380" y="252" width="22" height="22"/><rect x="408" y="252" width="22" height="22"/>
+    <rect x="380" y="280" width="22" height="22"/><rect x="408" y="280" width="22" height="22"/><rect x="436" y="280" width="22" height="22"/>
+    <rect x="352" y="308" width="22" height="22"/><rect x="408" y="308" width="22" height="22"/>
+  </g>
+  <text x="400" y="380" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="26" fill="#4C4C4C">No photo yet</text>
+</svg>

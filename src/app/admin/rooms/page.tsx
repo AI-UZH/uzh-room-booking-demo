@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentProfile } from "@/lib/data/profile";
-import { getRooms, getRoomTypes, getBuildings, getRoomTypeIdBySlug } from "@/lib/data/rooms";
+import { getBuildings, getRoomTypeIdBySlug, getRoomTypes, getRooms } from "@/lib/data/rooms";
+import { getShellData } from "@/lib/data/shell";
 import { canManageRooms } from "@/lib/roles";
 import { AdminRoomsPanel } from "@/components/admin/admin-rooms-panel";
-import { Header } from "@/components/header";
+import { Container, PageIntro, PageShell } from "@/components/site/page-shell";
 
 export default async function AdminRoomsPage() {
   const supabase = await createClient();
-  const profile = await getCurrentProfile(supabase);
+  const shell = await getShellData(supabase);
+  const { profile } = shell;
   if (!profile) redirect("/login");
   if (!canManageRooms(profile.role)) redirect("/");
 
@@ -20,24 +21,20 @@ export default async function AdminRoomsPage() {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header profile={profile} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-xl font-bold text-foreground">Manage rooms</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Add new rooms, edit content, or deactivate rooms that shouldn&apos;t take bookings right
-          now.
-        </p>
-        <div className="mt-6">
-          <AdminRoomsPanel
-            initialRooms={rooms}
-            buildings={buildings}
-            roomTypes={roomTypes}
-            roomTypeIdBySlug={roomTypeIdBySlug}
-            viewerRole={profile.role}
-          />
-        </div>
-      </main>
-    </div>
+    <PageShell {...shell}>
+      <PageIntro kicker="For administrators" title="Rooms">
+        Add new rooms, update their details, or switch a room off so it can&apos;t be booked for a
+        while. Switching off keeps the room&apos;s history; deleting removes it for good.
+      </PageIntro>
+      <Container className="py-10">
+        <AdminRoomsPanel
+          initialRooms={rooms}
+          buildings={buildings}
+          roomTypes={roomTypes}
+          roomTypeIdBySlug={roomTypeIdBySlug}
+          viewerRole={profile.role}
+        />
+      </Container>
+    </PageShell>
   );
 }

@@ -1,30 +1,30 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentProfile } from "@/lib/data/profile";
 import { getMyBookings } from "@/lib/data/bookings";
+import { getShellData } from "@/lib/data/shell";
 import { MyBookingsView } from "@/components/my-bookings-view";
-import { Header } from "@/components/header";
+import { Callout } from "@/components/explainer";
+import { Container, PageIntro, PageShell } from "@/components/site/page-shell";
 
 export default async function MyBookingsPage() {
   const supabase = await createClient();
-  const profile = await getCurrentProfile(supabase);
-  if (!profile) redirect("/login");
+  const shell = await getShellData(supabase);
+  if (!shell.profile) redirect("/login");
 
   const bookings = await getMyBookings(supabase);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header profile={profile} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-xl font-bold text-foreground">My bookings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Everything you&apos;ve booked — edit the time or cancel while it&apos;s still pending or
-          confirmed.
-        </p>
-        <div className="mt-6">
-          <MyBookingsView initialBookings={bookings} />
-        </div>
-      </main>
-    </div>
+    <PageShell {...shell}>
+      <PageIntro kicker="Your account" title="My bookings">
+        Everything you have booked, with the next booking first. You can change the day and time, or
+        cancel, as long as the booking hasn&apos;t taken place yet.
+      </PageIntro>
+      <Container className="flex flex-col gap-8 py-10">
+        <Callout tone="demo" title="These are demo bookings">
+          They exist only in this demonstration — no room has really been reserved for you.
+        </Callout>
+        <MyBookingsView initialBookings={bookings} />
+      </Container>
+    </PageShell>
   );
 }

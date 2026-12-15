@@ -10,6 +10,30 @@ export type RoomJoinRow = RoomRow & {
   room_types: RoomTypeRow | null;
 };
 
+/**
+ * Only local images are allowed (next/image refuses unknown hosts, which
+ * would crash the whole room list), so anything else — including an empty
+ * image field on a newly created room — falls back to a placeholder.
+ */
+const PLACEHOLDER_IMAGE = "/images/room-placeholder.svg";
+function safeImage(url: string | null | undefined): string {
+  return url && url.startsWith("/") ? url : PLACEHOLDER_IMAGE;
+}
+
+/**
+ * UZH moved the events department's site from del.uzh.ch to
+ * campuskultur.uzh.ch; the old host now redirects to a dead address
+ * (www.del.uzh.ch), which broke every 360° tour. Paths stayed the same, so
+ * old URLs are rewritten here (migration 20260916000021 fixes the data too).
+ */
+export function fixUzhRoomUrl(url: string): string {
+  return url
+    .replace(/^https?:\/\/(www\.)?del\.uzh\.ch\//i, (m) =>
+      /www\./i.test(m) ? "https://www.campuskultur.uzh.ch/" : "https://campuskultur.uzh.ch/",
+    )
+    .replace(/\/static\/rooms\/\/+/, "/static/rooms/");
+}
+
 /** The one place a Supabase `rooms` row becomes the app's `Room` shape. */
 export function dbRoomToRoom(row: RoomJoinRow): Room {
   return {
@@ -23,8 +47,8 @@ export function dbRoomToRoom(row: RoomJoinRow): Room {
     capacity: row.capacity,
     description: row.description,
     features: row.features,
-    image: row.image_url,
-    imageAlt: row.image_alt,
+    image: safeImage(row.image_url),
+    imageAlt: row.image_alt || row.name,
     imageCredit: row.image_credit ?? undefined,
     accessibility: {
       wheelchairAccessible: row.wheelchair_accessible,
@@ -42,9 +66,9 @@ export function dbRoomToRoom(row: RoomJoinRow): Room {
       videoConferencing: row.has_video_conferencing,
       naturalLight: row.has_natural_light,
     },
-    sourceUrl: row.source_url ?? "",
+    sourceUrl: row.source_url ? fixUzhRoomUrl(row.source_url) : "",
     uniabilityUrl: row.uniability_url ?? undefined,
-    visual3dUrls: row.visual_3d_urls,
+    visual3dUrls: row.visual_3d_urls.map(fixUzhRoomUrl),
     roomType: row.room_types
       ? { slug: row.room_types.slug, name: row.room_types.name, description: row.room_types.description }
       : null,

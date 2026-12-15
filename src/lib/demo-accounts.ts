@@ -19,37 +19,42 @@ export const DEMO_PASSWORD = "DemoPassword123!";
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     role: "external",
-    label: "External visitor",
+    label: "Guest (not logged in)",
     email: null,
     password: null,
-    description: "Browse room listings and content, but no live availability or booking — just a 'Contact us instead' form.",
+    description:
+      "See every room, its photos and accessibility — but no free times. Guests can send a question to the room team instead of booking.",
   },
   {
     role: "member",
-    label: "Member",
+    label: "Member — staff or student",
     email: "demo.member@uzh.ch",
     password: DEMO_PASSWORD,
-    description: "The default role for anyone who signs up. Sees live availability and books rooms — instantly, or pending approval where required.",
+    description:
+      "Sees free times and books rooms. Most rooms are confirmed at once; large halls wait for approval. Can change or cancel their own bookings.",
   },
   {
     role: "approver",
-    label: "Approver",
+    label: "Room manager (approver)",
     email: "demo.approver@uzh.ch",
     password: DEMO_PASSWORD,
-    description: "Everything a member can do, plus the bookings dashboard: approve, reject, or cancel any booking request.",
+    description:
+      "Everything a member can do, plus the Requests page: approve or decline requests, cancel bookings and answer guests' questions.",
   },
   {
     role: "admin",
-    label: "Admin",
+    label: "Administrator",
     email: "demo.admin@uzh.ch",
     password: DEMO_PASSWORD,
-    description: "Everything an approver can do, plus room management: create, edit, deactivate rooms, and reschedule any booking.",
+    description:
+      "Everything a room manager can do, plus moving anyone's booking to another time and adding, editing or switching off rooms.",
   },
   {
     role: "super_admin",
-    label: "Super Admin",
+    label: "Super administrator",
     email: "demo.super@uzh.ch",
     password: DEMO_PASSWORD,
-    description: "Full access: everything an admin can do, plus changing anyone's role and permanently deleting rooms.",
+    description:
+      "Full access: everything above, plus deciding who is a room manager or administrator, and deleting rooms for good.",
   },
 ];

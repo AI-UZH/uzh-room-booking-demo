@@ -1,26 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { signUpWithPassword } from "@/actions/auth-actions";
+import { Callout } from "@/components/explainer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { DemoAccountsMenu } from "@/components/demo-accounts-menu";
-import { signUpWithPassword } from "@/actions/auth-actions";
+import { UiSuccess } from "@/components/uzh-icons";
+import { isValidEmail } from "@/lib/booking-rules";
+
+const MIN_PASSWORD = 8;
 
 export function SignupForm() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!fullName.trim()) return setError("Please enter your name.");
+    if (!isValidEmail(email)) return setError("Please check your email address — it doesn't look complete.");
+    if (password.length < MIN_PASSWORD) {
+      return setError(`Please choose a password with at least ${MIN_PASSWORD} characters.`);
+    }
     setLoading(true);
     setError(null);
-    const { error } = await signUpWithPassword({ email, password, fullName });
+    const { error } = await signUpWithPassword({ email: email.trim(), password, fullName: fullName.trim() });
     setLoading(false);
     if (error) {
       setError(error);
@@ -31,41 +39,42 @@ export function SignupForm() {
 
   if (done) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-center">
-        <CheckCircle2 className="size-8 text-[var(--uzh-green)]" />
-        <p className="text-sm font-medium text-foreground">Check your inbox</p>
-        <p className="text-sm text-muted-foreground">
-          We&apos;ve sent a confirmation link to {email}. Follow it to activate your account.
-        </p>
-        <div className="mt-3 w-full rounded-lg border border-dashed border-border bg-secondary/30 p-3">
-          <p className="text-xs text-muted-foreground">
-            Email delivery in this demo can be slow or occasionally not arrive. Don&apos;t want to
-            wait? Explore right now with an instant demo account instead — no email required.
-          </p>
-          <DemoAccountsMenu currentRole="external" triggerClassName="mt-2 w-full justify-center" />
+      <div className="flex flex-col gap-4" aria-live="polite">
+        <div className="flex items-center gap-3">
+          <UiSuccess className="size-10 shrink-0 text-uzh-apple-5" />
+          <h2 className="text-2xl">Nearly done — please check your email</h2>
         </div>
+        <p className="text-base text-uzh-ink">
+          We have sent a link to <strong>{email}</strong>. Open the email and click the link to
+          activate your account. Then come back here and log in.
+        </p>
+        <Callout tone="warning" title="No email after a few minutes?">
+          Look in your spam or junk folder. Emails in this demo come from a test sender and are
+          sometimes slow. In the meantime you can use a demo account (on the right).
+        </Callout>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <div>
-        <Label htmlFor="fullName" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-          Full name
-        </Label>
+        <label htmlFor="fullName" className="mb-1.5 block text-base font-semibold text-uzh-ink">
+          Your full name
+        </label>
         <Input
           id="fullName"
+          autoComplete="name"
           required
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="Jane Doe"
+          placeholder="e.g. Anna Muster"
         />
       </div>
       <div>
-        <Label htmlFor="email" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-          UZH email
-        </Label>
+        <label htmlFor="email" className="mb-1.5 block text-base font-semibold text-uzh-ink">
+          Email address
+        </label>
         <Input
           id="email"
           type="email"
@@ -73,33 +82,51 @@ export function SignupForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@uzh.ch"
+          placeholder="name@uzh.ch"
+          aria-describedby="email-hint"
         />
+        <p id="email-hint" className="mt-1 text-sm text-uzh-body">
+          We send your booking confirmations here. Any address works in this demo.
+        </p>
       </div>
       <div>
-        <Label htmlFor="password" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-          Password
-        </Label>
+        <label htmlFor="password" className="mb-1.5 block text-base font-semibold text-uzh-ink">
+          Choose a password
+        </label>
         <Input
           id="password"
-          type="password"
+          type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-describedby="password-hint"
         />
+        <p id="password-hint" className="mt-1 text-sm text-uzh-body">
+          At least {MIN_PASSWORD} characters. Don&apos;t reuse a password from another account.
+        </p>
+        <label className="mt-2 flex items-center gap-2 text-base text-uzh-ink">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={(e) => setShowPassword(e.target.checked)}
+            className="size-5 accent-uzh-blue"
+          />
+          Show password
+        </label>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button
-        type="submit"
-        disabled={loading}
-        className="mt-1 w-full bg-[var(--uzh-blue)] hover:bg-[var(--uzh-blue)]/90"
-      >
-        {loading ? "Creating account…" : "Sign up"}
+      {error && (
+        <Callout tone="important" title="Please check this">
+          {error}
+        </Callout>
+      )}
+      <Button type="submit" size="lg" disabled={loading}>
+        {loading ? "Creating your account…" : "Create account"}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
-        New accounts start as a Member — booking access UZH staff and students get by default.
+      <p className="text-sm text-uzh-body">
+        New accounts can book rooms straight away (role: Member). Room managers and administrators
+        are appointed by a super administrator.
       </p>
     </form>
   );

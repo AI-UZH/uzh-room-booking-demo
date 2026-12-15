@@ -1,20 +1,9 @@
 import { format } from "date-fns";
 import type { BusySlot } from "@/lib/data/booking-types";
+import { isInPast } from "@/lib/booking-rules";
 
+/** Bookable start times: every full hour from 08:00 to 17:00 (the last booking ends at 18:00). */
 export const TIME_SLOTS = [
-  "08:00",
-  "09:00",
-  "10:00",
-  "11:00",
-  "13:00",
-  "14:00",
-  "15:00",
-  "16:00",
-  "17:00",
-];
-
-/** Full hourly boundaries (incl. the lunch hour) used for start/end-time pickers. */
-export const TIME_BOUNDARIES = [
   "08:00",
   "09:00",
   "10:00",
@@ -25,8 +14,10 @@ export const TIME_BOUNDARIES = [
   "15:00",
   "16:00",
   "17:00",
-  "18:00",
 ];
+
+/** Every hourly boundary, i.e. the possible end times (plus 08:00). */
+export const TIME_BOUNDARIES = [...TIME_SLOTS, "18:00"];
 
 /** The boundary one hour after `time`, or undefined if `time` isn't a known boundary / is the last one. */
 export function nextBoundary(time: string): string | undefined {
@@ -45,17 +36,52 @@ export function dateKey(date: Date): string {
   return format(date, "yyyy-MM-dd");
 }
 
-export function isSlotBusy(busySlots: BusySlot[], roomId: string, date: string, time: string): boolean {
+/** Whether the hour starting at `time` overlaps an existing booking. */
+export function isSlotBusy(
+  busySlots: BusySlot[],
+  roomId: string,
+  date: string,
+  time: string,
+  /** Ignore this booking (e.g. the one being edited). */
+  ignore?: { date: string; startTime: string; endTime: string },
+): boolean {
   return busySlots.some(
-    (b) => b.roomId === roomId && b.date === date && time >= b.startTime && time < b.endTime,
+    (b) =>
+      b.roomId === roomId &&
+      b.date === date &&
+      time >= b.startTime &&
+      time < b.endTime &&
+      !(ignore && ignore.date === b.date && ignore.startTime === b.startTime && ignore.endTime === b.endTime),
   );
 }
 
+/** Whether the whole range [start, end) is free. */
+export function isRangeFree(
+  busySlots: BusySlot[],
+  roomId: string,
+  date: string,
+  start: string,
+  end: string,
+): boolean {
+  return !busySlots.some(
+    (b) => b.roomId === roomId && b.date === date && b.startTime < end && start < b.endTime,
+  );
+}
+
+export type SlotState = "free" | "taken" | "past";
+
+export function slotState(busySlots: BusySlot[], roomId: string, date: string, time: string): SlotState {
+  if (isInPast(date, time)) return "past";
+  return isSlotBusy(busySlots, roomId, date, time) ? "taken" : "free";
+}
+
 export interface RoomAvailability {
-  /** At least one bookable slot is free that day. */
+  /** At least one bookable slot is still free that day. */
   hasAvailability: boolean;
-  /** Earliest free slot, if any. */
+  /** Earliest free slot that hasn't already started, if any. */
   nextFreeSlot: string | null;
+  /** Number of free hours left that day. */
+  freeHours: number;
 }
 
 export function getRoomAvailability(
@@ -63,6 +89,6 @@ export function getRoomAvailability(
   roomId: string,
   date: string,
 ): RoomAvailability {
-  const nextFreeSlot = TIME_SLOTS.find((t) => !isSlotBusy(busySlots, roomId, date, t)) ?? null;
-  return { hasAvailability: nextFreeSlot !== null, nextFreeSlot };
+  const free = TIME_SLOTS.filter((t) => slotState(busySlots, roomId, date, t) === "free");
+  return { hasAvailability: free.length > 0, nextFreeSlot: free[0] ?? null, freeHours: free.length };
 }
