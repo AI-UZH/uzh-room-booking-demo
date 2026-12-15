@@ -21,6 +21,7 @@ import {
   UiChevronDown,
   UiChevronRight,
   UiClose,
+  UiLinkInternal,
   UiPin,
   UiSuccess,
 } from "@/components/uzh-icons";
@@ -174,7 +175,7 @@ function RoomMedia({ room }: { room: Room }) {
             title={`${room.name} — ${visualLabel(room.visual3dUrls[visual], visual)}`}
             className="h-full w-full border-0 bg-uzh-ink"
             allow="accelerometer; gyroscope; fullscreen"
-            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
           />
         )}
       </div>
@@ -233,6 +234,12 @@ function RoomMedia({ room }: { room: Room }) {
                     {visualLabel(url, i)}
                   </Button>
                 ))}
+              <Button asChild variant="outline" size="sm">
+                <a href={room.visual3dUrls[visual]} target="_blank" rel="noopener noreferrer">
+                  Open in a new window
+                  <UiLinkInternal className="size-4" />
+                </a>
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setVisual("photo")}>
                 Back to photos
               </Button>
